@@ -454,6 +454,11 @@
                 },
                 {
                     "amount": 1,
+                    "itemType": "ghost_catcher_void",
+                    "rarity": 5
+                },
+                {
+                    "amount": 1,
                     "itemType": "decayed_fortuna",
                     "rarity": 5
                 },
@@ -474,17 +479,22 @@
                 },
                 {
                     "amount": 1,
-                    "itemType": "cyber_dj",
-                    "rarity": 5
-                },
-                {
-                    "amount": 1,
                     "itemType": "mummy_nazar",
                     "rarity": 5
                 },
                 {
                     "amount": 1,
+                    "itemType": "cyber_dj",
+                    "rarity": 5
+                },
+                {
+                    "amount": 1,
                     "itemType": "elysium_grove",
+                    "rarity": 5
+                },
+                {
+                    "amount": 1,
+                    "itemType": "spirit_catcher_fallen_angel",
                     "rarity": 5
                 },
                 {
