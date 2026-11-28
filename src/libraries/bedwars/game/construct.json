@@ -1110,6 +1110,20 @@
         },
         {
             "amount": 1,
+            "category": "Combat",
+            "currency": "emerald",
+            "itemType": "oil_spitter",
+            "lockAfterPurchase": true,
+            "price": 2,
+            "requiresKit": [
+                "oil_man"
+            ],
+            "spawnWithItems": [
+                "oil_spitter"
+            ]
+        },
+        {
+            "amount": 1,
             "category": "Void",
             "currency": "void_crystal",
             "customDisplayName": "Void Armor",
@@ -4215,6 +4229,17 @@
         "COOKIE_BITE_01": "rbxassetid://124478824591318",
         "COOKIE_BITE_02": "rbxassetid://106623972072338",
         "COOKIE_BITE_03": "rbxassetid://104711040116604",
+        "CORNUCOPIA_REWARD": "rbxassetid://119915850390115",
+        "CORNUCOPIA_TURN_IN_1": "rbxassetid://106539466756083",
+        "CORNUCOPIA_TURN_IN_10": "rbxassetid://105253193877966",
+        "CORNUCOPIA_TURN_IN_2": "rbxassetid://81571100398971",
+        "CORNUCOPIA_TURN_IN_3": "rbxassetid://101479224264090",
+        "CORNUCOPIA_TURN_IN_4": "rbxassetid://113604657158790",
+        "CORNUCOPIA_TURN_IN_5": "rbxassetid://101970936415826",
+        "CORNUCOPIA_TURN_IN_6": "rbxassetid://108612580137607",
+        "CORNUCOPIA_TURN_IN_7": "rbxassetid://95945190191516",
+        "CORNUCOPIA_TURN_IN_8": "rbxassetid://84269483214965",
+        "CORNUCOPIA_TURN_IN_9": "rbxassetid://97899492913984",
         "COSMIC_LUCKY_BLOCK_BOUNCE_1": "rbxassetid://11775437438",
         "COSMIC_LUCKY_BLOCK_BOUNCE_2": "rbxassetid://11775437403",
         "COSMIC_LUCKY_BLOCK_BOUNCE_3": "rbxassetid://11775437375",
@@ -4257,6 +4282,10 @@
         "CROP_PLANT_1": "rbxassetid://5483943277",
         "CROP_PLANT_2": "rbxassetid://5483943479",
         "CROP_PLANT_3": "rbxassetid://5483943723",
+        "CROSSBOW_GOLD_SHOT_1": "rbxassetid://87692267634193",
+        "CROSSBOW_GOLD_SHOT_2": "rbxassetid://119643044699618",
+        "CROSSBOW_GOLD_SHOT_3": "rbxassetid://113149437918424",
+        "CROSSBOW_GOLD_SHOT_4": "rbxassetid://100914985337207",
         "CROSSBOW_RELOAD": "rbxassetid://6869254094",
         "CRYPT_SUMMON_SKELETON": "rbxassetid://11316439023",
         "CRYPT_SUMMON_SKELETON_CRYPTWRECKED": "rbxassetid://103410581124080",
@@ -4544,6 +4573,8 @@
         "FALCON_WING_FLAP_1": "rbxassetid://16913422285",
         "FALCON_WING_FLAP_2": "rbxassetid://16913422828",
         "FALCON_WING_FLAP_3": "rbxassetid://16913423091",
+        "FALLEN_ANGEL_SPIRIT_EXPLODE": "rbxassetid://123287870757233",
+        "FALLEN_ANGEL_SPIRIT_TRIGGERED": "rbxassetid://128847137785251",
         "FALLEN_JADE_HAMMER_SLAM_TIER_1": "rbxassetid://112983642054421",
         "FALLEN_JADE_HAMMER_SLAM_TIER_2": "rbxassetid://77581787214984",
         "FALLEN_JADE_HAMMER_SLAM_TIER_3": "rbxassetid://99981528694871",
@@ -4758,6 +4789,7 @@
         "GHOST_VACUUM_CATCH": "rbxassetid://7815151688",
         "GHOST_VACUUM_SHOOT": "rbxassetid://7806060367",
         "GHOST_VACUUM_SUCKING_LOOP": "rbxassetid://9171598223",
+        "GHOST_VACUUM_VOID_CATCH": "rbxassetid://74282278121633",
         "GIFT_BOX_OPEN": "rbxassetid://13463660973",
         "GIFT_BOX_UNWRAP": "rbxassetid://13463661396",
         "GIFT_KILL_EFFECT": "rbxassetid://8655533302",
@@ -7928,7 +7960,12 @@
                     "abilityId": "gargoyle_return"
                 }
             ],
+            "basePriceRobux": 599,
+            "bedCoinProduct": {
+                "bedCoinProductId": 84
+            },
             "description": "Place gargoyle statues and take control of them.",
+            "devProductId": 3736242396,
             "difficulty": 3,
             "disableKitRenting": true,
             "forceSkin": true,
@@ -8690,9 +8727,6 @@
             "kitItems": [
                 {
                     "featuredInKitSelection": true,
-                    "innateItem": {
-                        "amount": 1
-                    },
                     "itemType": "oil_spitter",
                     "previewOnLobbyDisplayModel": true,
                     "removeWhenDeactivatingKit": true
@@ -10699,6 +10733,14 @@
         "TRIUMPH_STATUE_3_FRAME": 669,
         "TRIUMPH_STATUE_4": 666,
         "TRIUMPH_STATUE_4_FRAME": 670,
+        "TURKEY_DANCE": 859,
+        "TURKEY_IDLE": 857,
+        "TURKEY_LOOK_AROUND": 861,
+        "TURKEY_MOUNT_JUMP": 864,
+        "TURKEY_MOUNT_RUN": 863,
+        "TURKEY_PECK": 862,
+        "TURKEY_RUFFLE": 860,
+        "TURKEY_WALK": 858,
         "TURN_AROUND": 512,
         "TURTLE_BLINK": 641,
         "TURTLE_DANCE": 644,
@@ -14315,9 +14357,9 @@
                 "multiShotChargeTime": 1,
                 "projectileTypeMap": {
                     "arrow": "arrow",
-                    "firework_arrow": "arrow",
-                    "iron_arrow": "arrow",
-                    "volley_arrow": "arrow"
+                    "firework_arrow": "firework_arrow",
+                    "iron_arrow": "iron_arrow",
+                    "volley_arrow": "volley_arrow"
                 },
                 "thirdPerson": {
                     "aimAnimation": 131,
@@ -14355,8 +14397,8 @@
                 "multiShotChargeTime": 1.6,
                 "projectileTypeMap": {
                     "arrow": "crossbow_arrow",
-                    "firework_arrow": "crossbow_arrow",
-                    "iron_arrow": "crossbow_arrow"
+                    "firework_arrow": "crossbow_firework_arrow",
+                    "iron_arrow": "crossbow_arrow_iron"
                 },
                 "reload": {
                     "reloadSound": [
@@ -14399,8 +14441,8 @@
                 "multiShotChargeTime": 2,
                 "projectileTypeMap": {
                     "arrow": "headhunter_arrow",
-                    "firework_arrow": "headhunter_arrow",
-                    "iron_arrow": "headhunter_arrow"
+                    "firework_arrow": "headhunter_firework_arrow",
+                    "iron_arrow": "headhunter_arrow_iron"
                 },
                 "reload": {
                     "reloadSound": [
@@ -14965,7 +15007,7 @@
                 "multiShotChargeTime": 0.8,
                 "projectileTypeMap": {
                     "arrow": "flower_arrow",
-                    "iron_arrow": "flower_arrow"
+                    "iron_arrow": "flower_arrow_iron"
                 },
                 "thirdPerson": {
                     "aimAnimation": 131,
@@ -14995,7 +15037,7 @@
                 "multiShotChargeTime": 1.3,
                 "projectileTypeMap": {
                     "arrow": "flower_crossbow_arrow",
-                    "iron_arrow": "flower_crossbow_arrow"
+                    "iron_arrow": "flower_crossbow_arrow_iron"
                 },
                 "reload": {
                     "reloadSound": [
@@ -15033,8 +15075,8 @@
                 ],
                 "projectileTypeMap": {
                     "arrow": "flower_headhunter_arrow",
-                    "firework_arrow": "flower_headhunter_arrow",
-                    "iron_arrow": "flower_headhunter_arrow"
+                    "firework_arrow": "headhunter_firework_arrow",
+                    "iron_arrow": "flower_headhunter_arrow_iron"
                 },
                 "reload": {
                     "reloadSound": [
@@ -16346,7 +16388,7 @@
                 "minStrengthScalar": 0.25,
                 "projectileTypeMap": {
                     "arrow": "golden_arrow",
-                    "iron_arrow": "golden_arrow"
+                    "iron_arrow": "golden_arrow_iron"
                 },
                 "walkSpeedMultiplier": 0.25
             }
@@ -16834,8 +16876,8 @@
                 "multiShotChargeTime": 2,
                 "projectileTypeMap": {
                     "arrow": "headhunter_arrow",
-                    "firework_arrow": "headhunter_arrow",
-                    "iron_arrow": "headhunter_arrow"
+                    "firework_arrow": "headhunter_firework_arrow",
+                    "iron_arrow": "headhunter_arrow_iron"
                 },
                 "reload": {
                     "reloadSound": [
@@ -17252,7 +17294,7 @@
             "consumable": {
                 "consumeTime": 1,
                 "potion": true,
-                "soundOverride": "rbxassetid://15609606961"
+                "soundOverride": "rbxassetid://15609606221"
             },
             "description": "Drink to gain protection from the snow!",
             "displayName": "Hot Chocolate",
@@ -23123,8 +23165,8 @@
                 "multiShotChargeTime": 1.6,
                 "projectileTypeMap": {
                     "arrow": "tactical_crossbow_arrow",
-                    "firework_arrow": "tactical_crossbow_arrow",
-                    "iron_arrow": "tactical_crossbow_arrow"
+                    "firework_arrow": "tactical_crossbow_firework_arrow",
+                    "iron_arrow": "tactical_crossbow_arrow_iron"
                 },
                 "reload": {
                     "reloadSound": [
@@ -23163,8 +23205,8 @@
                 "multiShotChargeTime": 2,
                 "projectileTypeMap": {
                     "arrow": "tactical_headhunter_arrow",
-                    "firework_arrow": "tactical_headhunter_arrow",
-                    "iron_arrow": "tactical_headhunter_arrow"
+                    "firework_arrow": "headhunter_firework_arrow",
+                    "iron_arrow": "tactical_headhunter_arrow_iron"
                 },
                 "reload": {
                     "reloadSound": [
@@ -24808,9 +24850,9 @@
                 "multiShotChargeTime": 0.85,
                 "projectileTypeMap": {
                     "arrow": "arrow",
-                    "firework_arrow": "arrow",
-                    "iron_arrow": "arrow",
-                    "volley_arrow": "arrow"
+                    "firework_arrow": "firework_arrow",
+                    "iron_arrow": "iron_arrow",
+                    "volley_arrow": "volley_arrow"
                 },
                 "thirdPerson": {
                     "aimAnimation": 131,
@@ -24844,8 +24886,8 @@
                 "multiShotChargeTime": 1.6,
                 "projectileTypeMap": {
                     "arrow": "crossbow_arrow",
-                    "firework_arrow": "crossbow_arrow",
-                    "iron_arrow": "crossbow_arrow"
+                    "firework_arrow": "crossbow_firework_arrow",
+                    "iron_arrow": "crossbow_arrow_iron"
                 },
                 "reload": {
                     "reloadSound": [
@@ -25901,6 +25943,10 @@
                     "weight": 1
                 },
                 {
+                    "mapName": "to4_Mushroom-Meadows",
+                    "weight": 1
+                },
+                {
                     "mapName": "to4_Sky-Temple",
                     "weight": 1
                 },
@@ -26173,6 +26219,10 @@
                     "weight": 1
                 },
                 {
+                    "mapName": "to4_Mushroom-Meadows",
+                    "weight": 1
+                },
+                {
                     "mapName": "to4_Sky-Temple",
                     "weight": 1
                 },
@@ -26417,7 +26467,7 @@
                     "weight": 1
                 },
                 {
-                    "mapName": "to30_Rabbits-Field",
+                    "mapName": "to30_Rabbits-Pass",
                     "weight": 1
                 },
                 {
@@ -26553,7 +26603,7 @@
                     "weight": 1
                 },
                 {
-                    "mapName": "to30_Rabbits-Field",
+                    "mapName": "to30_Rabbits-Pass",
                     "weight": 1
                 },
                 {
@@ -26696,7 +26746,7 @@
                     "weight": 1
                 },
                 {
-                    "mapName": "to30_Rabbits-Field",
+                    "mapName": "to30_Rabbits-Pass",
                     "weight": 1
                 },
                 {
@@ -26868,6 +26918,10 @@
                     "weight": 1
                 },
                 {
+                    "mapName": "to5_Farmland-V2",
+                    "weight": 1
+                },
+                {
                     "mapName": "to5_Desert-Oasis",
                     "weight": 1
                 },
@@ -26893,6 +26947,14 @@
                 },
                 {
                     "mapName": "to5_Abandoned-Cabin",
+                    "weight": 1
+                },
+                {
+                    "mapName": "to5_Candy-Mountain",
+                    "weight": 1
+                },
+                {
+                    "mapName": "to5_Kings-Canyon",
                     "weight": 1
                 },
                 {
@@ -26977,7 +27039,7 @@
                     "weight": 1
                 },
                 {
-                    "mapName": "to30_Rabbits-Field",
+                    "mapName": "to30_Rabbits-Pass",
                     "weight": 1
                 },
                 {
@@ -27175,7 +27237,7 @@
                     "weight": 1
                 },
                 {
-                    "mapName": "to30_Rabbits-Field",
+                    "mapName": "to30_Rabbits-Pass",
                     "weight": 1
                 },
                 {
@@ -27313,7 +27375,7 @@
                     "weight": 1
                 },
                 {
-                    "mapName": "to30_Rabbits-Field",
+                    "mapName": "to30_Rabbits-Pass",
                     "weight": 1
                 },
                 {
@@ -27606,6 +27668,10 @@
                 },
                 {
                     "mapName": "to4_Candy-Mountain",
+                    "weight": 1
+                },
+                {
+                    "mapName": "to4_Mushroom-Meadows",
                     "weight": 1
                 },
                 {
@@ -28063,6 +28129,10 @@
                 },
                 {
                     "mapName": "to4_Candy-Mountain",
+                    "weight": 1
+                },
+                {
+                    "mapName": "to4_Mushroom-Meadows",
                     "weight": 1
                 },
                 {
@@ -29093,6 +29163,10 @@
                     "weight": 1
                 },
                 {
+                    "mapName": "to4_Mushroom-Meadows",
+                    "weight": 1
+                },
+                {
                     "mapName": "to4_Sky-Temple",
                     "weight": 1
                 },
@@ -29353,6 +29427,10 @@
                     "weight": 1
                 },
                 {
+                    "mapName": "to4_Mushroom-Meadows",
+                    "weight": 1
+                },
+                {
                     "mapName": "to4_Sky-Temple",
                     "weight": 1
                 },
@@ -29486,6 +29564,10 @@
                     "weight": 1
                 },
                 {
+                    "mapName": "to5_Farmland-V2",
+                    "weight": 1
+                },
+                {
                     "mapName": "to5_Desert-Oasis",
                     "weight": 1
                 },
@@ -29511,6 +29593,14 @@
                 },
                 {
                     "mapName": "to5_Abandoned-Cabin",
+                    "weight": 1
+                },
+                {
+                    "mapName": "to5_Candy-Mountain",
+                    "weight": 1
+                },
+                {
+                    "mapName": "to5_Kings-Canyon",
                     "weight": 1
                 },
                 {
@@ -29622,6 +29712,10 @@
                     "weight": 1
                 },
                 {
+                    "mapName": "to5_Farmland-V2",
+                    "weight": 1
+                },
+                {
                     "mapName": "to5_Desert-Oasis",
                     "weight": 1
                 },
@@ -29647,6 +29741,14 @@
                 },
                 {
                     "mapName": "to5_Abandoned-Cabin",
+                    "weight": 1
+                },
+                {
+                    "mapName": "to5_Candy-Mountain",
+                    "weight": 1
+                },
+                {
+                    "mapName": "to5_Kings-Canyon",
                     "weight": 1
                 },
                 {
@@ -30386,6 +30488,10 @@
                     "weight": 1
                 },
                 {
+                    "mapName": "to4_Mushroom-Meadows",
+                    "weight": 1
+                },
+                {
                     "mapName": "to4_Sky-Temple",
                     "weight": 1
                 },
@@ -30642,6 +30748,10 @@
                 },
                 {
                     "mapName": "to4_Candy-Mountain",
+                    "weight": 1
+                },
+                {
+                    "mapName": "to4_Mushroom-Meadows",
                     "weight": 1
                 },
                 {
@@ -30905,6 +31015,10 @@
                     "weight": 1
                 },
                 {
+                    "mapName": "to4_Mushroom-Meadows",
+                    "weight": 1
+                },
+                {
                     "mapName": "to4_Sky-Temple",
                     "weight": 1
                 },
@@ -31038,6 +31152,10 @@
                     "weight": 1
                 },
                 {
+                    "mapName": "to5_Farmland-V2",
+                    "weight": 1
+                },
+                {
                     "mapName": "to5_Desert-Oasis",
                     "weight": 1
                 },
@@ -31063,6 +31181,14 @@
                 },
                 {
                     "mapName": "to5_Abandoned-Cabin",
+                    "weight": 1
+                },
+                {
+                    "mapName": "to5_Candy-Mountain",
+                    "weight": 1
+                },
+                {
+                    "mapName": "to5_Kings-Canyon",
                     "weight": 1
                 },
                 {
@@ -31171,6 +31297,10 @@
                     "weight": 1
                 },
                 {
+                    "mapName": "to5_Farmland-V2",
+                    "weight": 1
+                },
+                {
                     "mapName": "to5_Desert-Oasis",
                     "weight": 1
                 },
@@ -31196,6 +31326,14 @@
                 },
                 {
                     "mapName": "to5_Abandoned-Cabin",
+                    "weight": 1
+                },
+                {
+                    "mapName": "to5_Candy-Mountain",
+                    "weight": 1
+                },
+                {
+                    "mapName": "to5_Kings-Canyon",
                     "weight": 1
                 },
                 {
@@ -31304,6 +31442,10 @@
                     "weight": 1
                 },
                 {
+                    "mapName": "to5_Farmland-V2",
+                    "weight": 1
+                },
+                {
                     "mapName": "to5_Desert-Oasis",
                     "weight": 1
                 },
@@ -31329,6 +31471,14 @@
                 },
                 {
                     "mapName": "to5_Abandoned-Cabin",
+                    "weight": 1
+                },
+                {
+                    "mapName": "to5_Candy-Mountain",
+                    "weight": 1
+                },
+                {
+                    "mapName": "to5_Kings-Canyon",
                     "weight": 1
                 },
                 {
@@ -32171,6 +32321,10 @@
                     "weight": 1
                 },
                 {
+                    "mapName": "to4_Mushroom-Meadows",
+                    "weight": 1
+                },
+                {
                     "mapName": "to4_Sky-Temple",
                     "weight": 1
                 },
@@ -32440,6 +32594,10 @@
                 },
                 {
                     "mapName": "to4_Candy-Mountain",
+                    "weight": 1
+                },
+                {
+                    "mapName": "to4_Mushroom-Meadows",
                     "weight": 1
                 },
                 {
@@ -33696,6 +33854,10 @@
                     "weight": 1
                 },
                 {
+                    "mapName": "to4_Mushroom-Meadows",
+                    "weight": 1
+                },
+                {
                     "mapName": "to4_Sky-Temple",
                     "weight": 1
                 },
@@ -33963,6 +34125,10 @@
                 },
                 {
                     "mapName": "to4_Candy-Mountain",
+                    "weight": 1
+                },
+                {
+                    "mapName": "to4_Mushroom-Meadows",
                     "weight": 1
                 },
                 {
@@ -34378,6 +34544,10 @@
                     "weight": 1
                 },
                 {
+                    "mapName": "to4_Mushroom-Meadows",
+                    "weight": 1
+                },
+                {
                     "mapName": "to4_Sky-Temple",
                     "weight": 1
                 },
@@ -34543,6 +34713,10 @@
                 },
                 {
                     "mapName": "gg_Ember-Woods",
+                    "weight": 1
+                },
+                {
+                    "mapName": "gg_Ironcliff",
                     "weight": 1
                 },
                 {
@@ -34916,7 +35090,7 @@
             "disableLeaderboardProgression": true,
             "disableMatchStatsProgression": true,
             "disableRecalling": true,
-            "disabled": true,
+            "disabled": false,
             "disabledFeatures": {
                 "disableEnchantTable": true,
                 "disableTitan": true,
@@ -35196,6 +35370,10 @@
                 },
                 {
                     "mapName": "to4_Candy-Mountain",
+                    "weight": 1
+                },
+                {
+                    "mapName": "to4_Mushroom-Meadows",
                     "weight": 1
                 },
                 {
@@ -36237,6 +36415,10 @@
                 },
                 {
                     "mapName": "to4_Candy-Mountain",
+                    "weight": 1
+                },
+                {
+                    "mapName": "to4_Mushroom-Meadows",
                     "weight": 1
                 },
                 {
@@ -37519,6 +37701,10 @@
                     "weight": 1
                 },
                 {
+                    "mapName": "to5_Farmland-V2",
+                    "weight": 1
+                },
+                {
                     "mapName": "to5_Desert-Oasis",
                     "weight": 1
                 },
@@ -37544,6 +37730,14 @@
                 },
                 {
                     "mapName": "to5_Abandoned-Cabin",
+                    "weight": 1
+                },
+                {
+                    "mapName": "to5_Candy-Mountain",
+                    "weight": 1
+                },
+                {
+                    "mapName": "to5_Kings-Canyon",
                     "weight": 1
                 },
                 {
@@ -38417,7 +38611,7 @@
         },
         "festive_sword_wave": {
             "combat": {
-                "armorMultiplier": 0.2,
+                "armorMultiplier": 0.5,
                 "damage": 21,
                 "ignoreDamageCooldown": true
             },
@@ -38435,7 +38629,7 @@
         },
         "festive_sword_wave1": {
             "combat": {
-                "armorMultiplier": 0.2,
+                "armorMultiplier": 0.5,
                 "damage": 34,
                 "ignoreDamageCooldown": true
             },
@@ -40182,7 +40376,7 @@
         },
         "sword_wave": {
             "combat": {
-                "armorMultiplier": 0.2,
+                "armorMultiplier": 0.5,
                 "damage": 21,
                 "ignoreDamageCooldown": true
             },
@@ -40200,7 +40394,7 @@
         },
         "sword_wave1": {
             "combat": {
-                "armorMultiplier": 0.2,
+                "armorMultiplier": 0.5,
                 "damage": 34,
                 "ignoreDamageCooldown": true
             },
@@ -41428,7 +41622,15 @@
         "rbxassetid://125684186014797",
         "rbxassetid://130382506044878",
         "rbxassetid://133682455380812",
-        "rbxassetid://72214881263712"
+        "rbxassetid://72214881263712",
+        "rbxassetid://138268355984270",
+        "rbxassetid://128344928037632",
+        "rbxassetid://128184600707315",
+        "rbxassetid://110076864271757",
+        "rbxassetid://126989036931960",
+        "rbxassetid://118496237030491",
+        "rbxassetid://107807930134665",
+        "rbxassetid://137662682755488"
     ],
     "CrosshairImage": "rbxassetid://74695339655767",
     "AppLayers": {
@@ -42762,6 +42964,39 @@
         "COOKIE_BITE_03": {
             "category": "Gameplay"
         },
+        "CORNUCOPIA_REWARD": {
+            "category": "Effects"
+        },
+        "CORNUCOPIA_TURN_IN_1": {
+            "category": "Effects"
+        },
+        "CORNUCOPIA_TURN_IN_10": {
+            "category": "Effects"
+        },
+        "CORNUCOPIA_TURN_IN_2": {
+            "category": "Effects"
+        },
+        "CORNUCOPIA_TURN_IN_3": {
+            "category": "Effects"
+        },
+        "CORNUCOPIA_TURN_IN_4": {
+            "category": "Effects"
+        },
+        "CORNUCOPIA_TURN_IN_5": {
+            "category": "Effects"
+        },
+        "CORNUCOPIA_TURN_IN_6": {
+            "category": "Effects"
+        },
+        "CORNUCOPIA_TURN_IN_7": {
+            "category": "Effects"
+        },
+        "CORNUCOPIA_TURN_IN_8": {
+            "category": "Effects"
+        },
+        "CORNUCOPIA_TURN_IN_9": {
+            "category": "Effects"
+        },
         "COSMIC_LUCKY_BLOCK_BOUNCE_1": {
             "category": "Gameplay"
         },
@@ -42889,6 +43124,26 @@
         },
         "CROP_PLANT_3": {
             "category": "Gameplay"
+        },
+        "CROSSBOW_GOLD_SHOT_1": {
+            "category": "Gameplay",
+            "preload": false,
+            "volume": 1
+        },
+        "CROSSBOW_GOLD_SHOT_2": {
+            "category": "Gameplay",
+            "preload": false,
+            "volume": 1
+        },
+        "CROSSBOW_GOLD_SHOT_3": {
+            "category": "Gameplay",
+            "preload": false,
+            "volume": 1
+        },
+        "CROSSBOW_GOLD_SHOT_4": {
+            "category": "Gameplay",
+            "preload": false,
+            "volume": 1
         },
         "CROSSBOW_RELOAD": {
             "category": "Gameplay"
@@ -43847,6 +44102,12 @@
         "FALCON_WING_FLAP_3": {
             "category": "Gameplay"
         },
+        "FALLEN_ANGEL_SPIRIT_EXPLODE": {
+            "category": "Gameplay"
+        },
+        "FALLEN_ANGEL_SPIRIT_TRIGGERED": {
+            "category": "Gameplay"
+        },
         "FALLEN_JADE_HAMMER_SLAM_TIER_1": {
             "category": "Gameplay"
         },
@@ -44516,6 +44777,9 @@
             "category": "Effects"
         },
         "GHOST_VACUUM_SUCKING_LOOP": {
+            "category": "Effects"
+        },
+        "GHOST_VACUUM_VOID_CATCH": {
             "category": "Effects"
         },
         "GIFT_BOX_OPEN": {
