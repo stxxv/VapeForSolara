@@ -221,9 +221,9 @@ local function sanitize(value)
 			table.insert(ammoTypes, 'arrow')
 			local map = {}
 			for _, ammo in ammoTypes do
-				local suc, res = pcall(member, value, ammo)
+				local suc, res = pcall(member, ammo)
 				if not suc or typeof(res) ~= 'string' then
-					suc, res = pcall(member, ammo)
+					suc, res = pcall(member, value, ammo)
 				end
 				map[ammo] = suc and typeof(res) == 'string' and res or ammo
 			end

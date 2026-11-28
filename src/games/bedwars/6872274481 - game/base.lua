@@ -69,6 +69,12 @@ getgenv().HitBoxes = {}
 getgenv().InfiniteFly = {}
 getgenv().TrapDisabler = {}
 
+vape:Clean(function() -- cool
+	for _, v in {'vapeEvents', 'getItem', 'getSword', 'getWool', 'getTool', 'getPlacedBlock', 'getBlocksInPoints', 'store', 'bedwars', 'remotes', 'sides', 'Reach', 'HitBoxes', 'InfiniteFly', 'TrapDisabler', 'collection'} do
+		getgenv()[v] = nil
+	end
+end)
+
 local function addBlur(parent)
 	local blur = Instance.new('ImageLabel')
 	blur.Name = 'Blur'

@@ -252,7 +252,7 @@ patches actually exists on the ce path.
 | UI Cleanup | works | hotbar app cannot be required on ce, so the rendered `PlayerGui` is cleaned instead and re-applied every 0.25 s (Roact resets the props it owns) |
 | Velocity | works | already has a ce branch: it writes the `ConstantManager_kb*` attributes the real knockback module reads |
 | ProjectileAimbot | feasible | the emulation provides `ProjectileController:calculateImportantLaunchValues` / `getLaunchPosition`; still needs `prediction` and `targetinfo` confirmed as globals the module can see |
-| FastConsume | feasible | `ClickHold` is emulated, but it builds its bar inside `new()`; the hold has to go through `startClick` before the module's patch means anything |
+| FastConsume | no (module-gated) | the module returns on ce; the emulated `ClickHold` now implements the current constructor and start/end/cancel/callback lifecycle for other callers |
 | FastBreak | redundant | `setCooldown` lowers a cooldown the emulated `breakBlock` does not have — Breaker's Break speed is the throttle |
 | KeepSprint | redundant | the constant picks which event clears `blockSprint`, and the emulation only sets it from movement modifiers |
 | HitFix | redundant | the emulated `swingSwordAtMouse` already raycasts the way the fixed version does |
@@ -316,6 +316,49 @@ runs):
   instances destroy). The old version threw on a connection mid-`DoCleaning`, which skipped
   `table.clear` and grew the task list forever — the healthbar's `AttributeChanged` connection
   leaked two task entries per mount and its cleanup never ran.
+
+## Current-client compatibility (Frost, verified 2026-11-29)
+
+Verified against Mega place version 4268 and main-game place version 4945, with exact-source ce and
+non-ce harnesses:
+
+- `TeamUpgradeMeta` is upvalue **2** of `getTeamUpgradeMetaForQueue`. `ShopItems` is upvalue **3**
+  of the function in `BedwarsShop.getShopItem`'s first upvalue. `ItemMeta` upvalue 1, Knit setup
+  upvalue 9, `Knit.Start` upvalue 1, and `ProjectileController.enableBeam` upvalue 5 remain correct.
+- The compiler gathers 17 sections: 188 shop items, 807 item metas, 185 projectile metas, 85 queue
+  metas, 865 animations, and 2610 sounds. `projectileType(ammo)` must be called **before** trying
+  `projectileType(self, ammo)`; reversing that order silently compiles default arrows for 23 special
+  ammo mappings. All 211 live ammo mappings pass with the current order.
+- The emulated hotbar always has nine entries. Build it in `addedToBackpackTime` order, exclude
+  armor/backpack items, fill normal items from the left and `hotbarFillRight` items from the right.
+  Folder child order is not hotbar order. Handler `getContainedPositions` returns an array, not an
+  `ipairs` iterator, and `setQueryIgnored(part, false)` clears the query-ignore attribute.
+- Lobby party/queue calls use `events-@easy-games/lobby:shared/event/lobby-events@getEvents.Events`;
+  `joinQueue` sends `{queueType = ...}`. `LaunchSelfFromCannon`, `UseSpirit`, and `DropItem` are
+  synchronous RemoteFunctions: never chain `:andThen` after `CallServer`. `UseLaunchPad` is a
+  RemoteEvent and also has no promise result.
+- Projectile launch math uses the controller script's `ConstantManager_CameraMultiplier` and
+  `ConstantManager_YTargetOffset` attributes, `velocityMultiplier`, launch offsets, target points,
+  and the handler's draw duration. Its target-point and camera-aim branches match the real output.
+- `ClickHold.new(durationSeconds, closeOnComplete, displayProgressAfterSec)` creates a dormant
+  object; `startClick` starts it. `hideProgress`, `endClick`, `cancelClick`, `disable`, both callback
+  setters, and `updateDuration` are part of the interface. `RuntimeLib.await` needs a settled-result
+  guard because an already-settled promise can run its callback before `BindableEvent:Wait()`.
+- ZAP event **10** is `EntityDeathEvent`; its decoder includes the CFrame and nested death payouts.
+  Events 0, 5, 6, and 10 are matched against the real decoder with synthetic packets. The other ZAP
+  event wrappers remain stubs, and mixed packets containing unsupported ids are not fully decoded.
+- `getMasterBus().id` is `GameAudio`; its graph fader is named `Master`. FOV open/close tweens target
+  `getBaseFOV()`. Scythe animations rotate `SCYTHE_SLASH_1`, `SCYTHE_SLASH_2`, `SCYTHE_PULL_1` and
+  their FP counterparts from `ScytheCount`; `AnimationUtil.fetchAnimationIndexId` no longer exists.
+- Uninjection must disconnect block-tag/WindWalker listeners and every per-part block connection,
+  clear block/pending-placement state, and clean healthbars. Maid function tasks run synchronously.
+- `RequestDragonPunch` and `StepOnSnapTrap` are absent from the current client. No compatible
+  replacement for their old module payloads was verified; do not remap them speculatively (in
+  particular, `PlayerDragonPunched` is an inbound event, not the old punch request).
+- Metadata remains data-only: functions and most userdata are intentionally dropped. This includes
+  projectile visual `flightRotation` / `spinAxis` Vector3s, which current Vape consumers do not read;
+  do not assume those fields exist on the ce path without extending both compiler and reconstruction.
+  `AppController:getOpenApps` only covers metadata-known PlayerGui apps, not dynamic billboard apps.
 
 ## Constants audit (verified live 2026-10-31, place version 4221)
 
@@ -395,7 +438,8 @@ therefore:
   12 CPS cap (`lastPlaceTimestamp`, full `1 / 12` interval).
 - **`bedwars.placeBlock` caches `getItem` lookups** (`_placeBlockItemName`/`_placeBlockItemData`).
   Scaffold places the same block repeatedly, so the inventory scan on every placement call was
-  redundant overhead. The cache invalidates when the item name changes.
+  redundant overhead. The cache invalidates when the item name changes, when the cached tool is
+  removed from its inventory parent, and after a failed lookup (missing items are not negative-cached).
 - **`calculatePath` Dijkstra no longer uses `table.remove(unvisited, 1)`** (O(n) per pop). It now
   scans for the lowest-cost node and swaps-with-last to remove, keeping pathfinding correct while
   avoiding quadratic behavior on large open areas. This directly improves Breaker responsiveness

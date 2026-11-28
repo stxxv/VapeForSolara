@@ -227,7 +227,7 @@ if not ce then
             SoundList = require(replicatedStorage.TS.sound['game-sound']).GameSound,
             SoundManager = require(replicatedStorage['rbxts_include']['node_modules']['@easy-games']['game-core'].out).AudioManager,
             Store = require(lplr.PlayerScripts.TS.ui.store).ClientStore,
-            TeamUpgradeMeta = debug.getupvalue(require(replicatedStorage.TS.games.bedwars['team-upgrade']['team-upgrade-meta']).getTeamUpgradeMetaForQueue, 6),
+            TeamUpgradeMeta = debug.getupvalue(require(replicatedStorage.TS.games.bedwars['team-upgrade']['team-upgrade-meta']).getTeamUpgradeMetaForQueue, 2),
             UILayers = require(replicatedStorage['rbxts_include']['node_modules']['@easy-games']['game-core'].out).UILayers,
             VisualizerUtils = require(lplr.PlayerScripts.TS.lib.visualizer['visualizer-utils']).VisualizerUtils,
             WeldTable = require(replicatedStorage.TS.util['weld-util']).WeldUtil,
@@ -627,7 +627,7 @@ if not ce then
                 setthreadidentity(2)
 
                 bedwars.Shop = require(replicatedStorage.TS.games.bedwars.shop['bedwars-shop']).BedwarsShop
-                bedwars.ShopItems = debug.getupvalue(debug.getupvalue(bedwars.Shop.getShopItem, 1), 2)
+                bedwars.ShopItems = debug.getupvalue(debug.getupvalue(bedwars.Shop.getShopItem, 1), 3)
                 bedwars.Shop.getShopItem('iron_sword', lplr)
 
                 setthreadidentity(old)
@@ -639,7 +639,7 @@ if not ce then
                     until vape.Loaded == nil or bedwars.AppController:isAppOpen('BedwarsItemShopApp')
 
                     bedwars.Shop = require(replicatedStorage.TS.games.bedwars.shop['bedwars-shop']).BedwarsShop
-                    bedwars.ShopItems = debug.getupvalue(debug.getupvalue(bedwars.Shop.getShopItem, 1), 2)
+                    bedwars.ShopItems = debug.getupvalue(debug.getupvalue(bedwars.Shop.getShopItem, 1), 3)
                     store.shopLoaded = true
                 end)
             end
@@ -812,7 +812,7 @@ local function newMaid()
 				-- before table.clear and grow the task list by two entries per healthbar
 				-- mount, forever
 				if typeof(v) == 'function' then
-					task.spawn(v)
+					v()
 				elseif typeof(v) == 'RBXScriptConnection' then
 					pcall(function()
 						v:Disconnect()
@@ -847,12 +847,28 @@ bedwars.RuntimeLib = {
 			return table.unpack(promise.results, 1, promise.results.n)
 		end
 		local signal = Instance.new('BindableEvent')
+		local result
+		local function settle(success, ...)
+			if result then
+				return
+			end
+			result = table.pack(success, ...)
+			signal:Fire()
+		end
 		promise:andThen(function(...)
-			signal:Fire(table.pack(...))
+			settle(true, ...)
 		end)
-		local result = signal.Event:Wait()
+		promise:catch(function(...)
+			settle(false, ...)
+		end)
+		if not result then
+			signal.Event:Wait()
+		end
 		signal:Destroy()
-		return table.unpack(result, 1, result.n)
+		if not result[1] then
+			error(result[2], 2)
+		end
+		return table.unpack(result, 2, result.n)
 	end,
 }
 
@@ -916,14 +932,14 @@ bedwars.QueryUtil = {
 		return part:GetAttribute('gamecore_GameQueryIgnore') == true
 	end,
 	setQueryIgnored = function(self, part, tog)
-		if not tog then
+		if tog == nil then
 			tog = true
 		end
 		if not part:IsA('BasePart') then
 			return
 		end
 
-		part:SetAttribute('gamecore_GameQueryIgnore', tog)
+		part:SetAttribute('gamecore_GameQueryIgnore', tog and true or nil)
 
 		if self.ADJUST_CAN_QUERY then
 			part.CanQuery = not tog
@@ -1056,6 +1072,7 @@ end
 bedwars.SoundManager = {
 	audioAssetConfigs = {},
 	availableSpatialParts = {},
+	busesById = { GameAudio = { id = 'GameAudio' } },
 
 	registerAudioAsset = function(self, id, config)
 		if typeof(id) ~= 'string' then
@@ -1263,31 +1280,40 @@ bedwars.SoundManager = {
 		return handle and handle.player or nil
 	end,
 
-	setBusVolume = function(_, busId, volume)
+	setBusVolume = function(self, bus, volume)
+		local busId = type(bus) == 'table' and bus.id or bus
 		if typeof(busId) ~= 'string' or typeof(volume) ~= 'number' then
 			return
 		end
 		local graph = getAudioGraph()
-		local fader = graph and graph:FindFirstChild((busId:gsub('[^%w_%-]', '_')) .. 'Fader')
+		local faderName = busId == 'GameAudio' and 'Master' or (busId:gsub('[^%w_%-]', '_')) .. 'Fader'
+		local fader = graph and graph:FindFirstChild(faderName)
 		if fader then
 			fader.Volume = math.clamp(volume, 0, 3)
 		end
 	end,
 
-	getCategoryBus = function(_, category)
-		return { id = 'Category.' .. tostring(category), category = category }
+	getCategoryBus = function(self, category)
+		local id = 'Category.' .. tostring(category)
+		if not self.busesById[id] then
+			self.busesById[id] = { id = id, category = category }
+		end
+		return self.busesById[id]
 	end,
 
-	getMasterBus = function()
-		return { id = 'Master' }
+	getMasterBus = function(self)
+		return self.busesById.GameAudio
 	end,
 
-	getBusById = function(_, busId)
-		return { id = busId }
+	getBusById = function(self, busId)
+		return self.busesById[busId]
 	end,
 
-	createChildBus = function(_, busId, category)
-		return { id = busId, category = category }
+	createChildBus = function(self, busId, category)
+		if not self.busesById[busId] then
+			self.busesById[busId] = { id = busId, category = category }
+		end
+		return self.busesById[busId]
 	end,
 
 	setSpatialAttenuation = function(_, player, attenuation)
@@ -1762,7 +1788,7 @@ local blockHandlers = setmetatable({}, {
 	__index = function(self, name)
 		local handler = {
 			getContainedPositions = function(_, part)
-				return ipairs(containedList(part))
+				return containedList(part)
 			end,
 			getPlacementPositions = function(_, cell)
 				return { getKey(cell) }
@@ -1963,7 +1989,7 @@ bedwars.BlockController = {
 for _, part in collectionService:GetTagged(BLOCK_TAG) do
 	registerBlock(part)
 end
-collectionService:GetInstanceAddedSignal(BLOCK_TAG):Connect(registerBlock)
+vape:Clean(collectionService:GetInstanceAddedSignal(BLOCK_TAG):Connect(registerBlock))
 
 local function getAnimator(target)
 	if typeof(target) ~= 'Instance' then
@@ -2426,10 +2452,40 @@ local cachedInventory, inventorySignature = nil, nil
 
 local function refreshInventory()
 	local inventory = getInventory(lplr)
-	local hotbar = {}
-	local signature = {}
-	for i, v in inventory.items do
+	local hotbar, leftItems, rightItems, excluded = {}, {}, {}, {}
+	local ordered = table.clone(inventory.items)
+	table.sort(ordered, function(a, b)
+		return (a.addedToBackpackTime or 0) < (b.addedToBackpackTime or 0)
+	end)
+	for _, v in inventory.armor do
+		if typeof(v) == 'table' then
+			excluded[v.tool] = true
+		end
+	end
+	if inventory.backpack then
+		excluded[inventory.backpack.tool] = true
+	end
+	for _, v in ordered do
+		if not excluded[v.tool] then
+			table.insert(bedwars.ItemMeta[v.itemType].hotbarFillRight and rightItems or leftItems, v)
+		end
+	end
+	for i = 1, 9 do
+		hotbar[i] = { slot = i - 1 }
+	end
+	for i, v in leftItems do
+		if i > 9 - #rightItems then
+			break
+		end
 		hotbar[i] = { item = v, slot = i - 1 }
+	end
+	for i, v in rightItems do
+		local slot = 10 - i
+		hotbar[slot] = { item = v, slot = slot - 1 }
+	end
+
+	local signature = {}
+	for _, v in ordered do
 		table.insert(signature, v.itemType .. ':' .. tostring(v.amount) .. ':' .. tostring(v.tool))
 	end
 	for _, v in inventory.armor do
@@ -2438,8 +2494,8 @@ local function refreshInventory()
 	table.insert(signature, inventory.hand and inventory.hand.itemType or '')
 
 	local hotbarSlot = 0
-	for i, v in inventory.items do
-		if inventory.hand and v.tool == inventory.hand.tool then
+	for i, v in hotbar do
+		if inventory.hand and v.item and v.item.tool == inventory.hand.tool then
 			hotbarSlot = i - 1
 			break
 		end
@@ -2546,6 +2602,7 @@ end
 local abilityCooldowns = {}
 local gameCoreEvents =
 	replicatedStorage:FindFirstChild('events-@easy-games/game-core:shared/game-core-networking@getEvents.Events')
+local lobbyEvents = replicatedStorage:FindFirstChild('events-@easy-games/lobby:shared/event/lobby-events@getEvents.Events')
 
 if gameCoreEvents then
 	local cooldownRemote = gameCoreEvents:FindFirstChild('abilityCooldownUpdate')
@@ -2610,10 +2667,12 @@ bedwars.BlockBreakController = {
 	blockBreaker = bedwars.BlockBreaker,
 }
 
-bedwars.BowConstantsTable = { -- stav, to-do: hardcode values if they change method
+bedwars.BowConstantsTable = {
 	RelX = replicatedStorage.TS.combat['projectile-util']:GetAttribute('ConstantManager_RelX'),
 	RelY = replicatedStorage.TS.combat['projectile-util']:GetAttribute('ConstantManager_RelY'),
 	RelZ = replicatedStorage.TS.combat['projectile-util']:GetAttribute('ConstantManager_RelZ'),
+	CameraMultiplier = lplr.PlayerScripts.TS.controllers.global.combat.projectile['projectile-controller']:GetAttribute('ConstantManager_CameraMultiplier') or 10,
+	YTargetOffset = lplr.PlayerScripts.TS.controllers.global.combat.projectile['projectile-controller']:GetAttribute('ConstantManager_YTargetOffset') or (inputService.TouchEnabled and 0.25 or 0.05),
 }
 
 local function layerMatches(appLayers, layerId)
@@ -2694,77 +2753,144 @@ local clickHoldSignal = {
 
 bedwars.ClickHold = {
 	pressedSignal = clickHoldSignal,
-	new = function(_, position, onCompleted, options, duration)
-		duration = tonumber(duration) or 1
-		local gui = Instance.new('ScreenGui')
-		gui.Name = 'ClickHold'
-		gui.IgnoreGuiInset = true
-		gui.ResetOnSpawn = false
-		gui.DisplayOrder = 100
-		local bar = Instance.new('Frame')
-		bar.AnchorPoint = Vector2.new(0.5, 0.5)
-		if typeof(position) == 'UDim2' then
-			bar.Position = position
-		elseif typeof(position) == 'Vector2' then
-			bar.Position = UDim2.fromOffset(position.X, position.Y)
-		else
-			bar.Position = UDim2.fromScale(0.5, 0.5)
+	new = function(self, durationSeconds, closeOnComplete, displayProgressAfterSec)
+		if self ~= bedwars.ClickHold then
+			displayProgressAfterSec = closeOnComplete
+			closeOnComplete = durationSeconds
+			durationSeconds = self
 		end
-		bar.Size = UDim2.fromOffset(180, 6)
-		bar.BackgroundColor3 = Color3.new(0, 0, 0)
-		bar.BackgroundTransparency = 0.4
-		bar.BorderSizePixel = 0
-		bar.Parent = gui
-		local fill = Instance.new('Frame')
-		fill.Size = UDim2.fromScale(0, 1)
-		fill.BackgroundColor3 = Color3.new(1, 1, 1)
-		fill.BorderSizePixel = 0
-		fill.Parent = bar
-		gui.Parent = lplr:FindFirstChild('PlayerGui')
-
-		local started = tick()
-		local conn
-		conn = runService.Heartbeat:Connect(function()
-			local alpha = math.clamp((tick() - started) / duration, 0, 1)
-			fill.Size = UDim2.fromScale(alpha, 1)
-			if alpha < 1 then
-				return
-			end
-			conn:Disconnect()
-			gui:Destroy()
-			if onCompleted then
-				task.spawn(onCompleted)
+		return setmetatable({
+			durationSeconds = tonumber(durationSeconds) or 1,
+			closeOnComplete = closeOnComplete == nil and true or closeOnComplete,
+			displayProgressAfterSec = tonumber(displayProgressAfterSec) or 0,
+			startedClickTime = -1,
+			handleMaid = newMaid(),
+			tweenMaid = newMaid(),
+			wrapperRef = bedwars.Roact.createRef(),
+			progressRef = bedwars.Roact.createRef(),
+			secondPhaseProgressRef = bedwars.Roact.createRef(),
+			tweens = {},
+			pressedSignal = clickHoldSignal,
+		}, { __index = bedwars.ClickHold })
+	end,
+	startClick = function(self, props)
+		self.startedClickTime = tick()
+		local startedClickTime = self.startedClickTime
+		self:showProgress(startedClickTime, props)
+		task.spawn(function()
+			task.wait(self.durationSeconds)
+			if startedClickTime == self.startedClickTime and self.closeOnComplete then
+				self:hideProgress()
+				if self.onComplete then
+					self.onComplete()
+				end
+				if self.onPartialComplete then
+					self.onPartialComplete(1)
+				end
+				self.startedClickTime = -1
 			end
 		end)
-
-		local destroy = function()
-			if conn then
-				conn:Disconnect()
-				conn = nil
+	end,
+	showProgress = function(self, startedClickTime, props)
+		local function mount()
+			if startedClickTime ~= self.startedClickTime then
+				return
 			end
-			gui:Destroy()
+			self.handleMaid:DoCleaning()
+			local gui = Instance.new('ScreenGui')
+			gui.Name = 'ClickHold'
+			gui.IgnoreGuiInset = true
+			gui.ResetOnSpawn = false
+			gui.DisplayOrder = 100
+			local wrapper = Instance.new('Frame')
+			wrapper.AnchorPoint = Vector2.new(0.5, 0.5)
+			wrapper.Position = UDim2.fromScale(0.5, 0.55)
+			wrapper.Size = props and props.size or UDim2.new(0.11, 0, 0.015, 0)
+			wrapper.BackgroundColor3 = Color3.new(0, 0, 0)
+			wrapper.BackgroundTransparency = 0.8
+			wrapper.BorderSizePixel = 0
+			wrapper.Parent = gui
+			self.wrapperRef:SetValue(wrapper)
+			local progress = Instance.new('Frame')
+			progress.Size = UDim2.fromScale(self.displayProgressAfterSec / self.durationSeconds, 1)
+			progress.BackgroundColor3 = props and typeof(props.barColor) == 'Color3' and props.barColor or Color3.new(1, 1, 1)
+			progress.BackgroundTransparency = props and props.barTransparency or 0.5
+			progress.BorderSizePixel = 0
+			if props and typeof(props.barColor) == 'ColorSequence' then
+				local gradient = Instance.new('UIGradient')
+				gradient.Color = props.barColor
+				gradient.Parent = progress
+			end
+			progress.Parent = wrapper
+			self.progressRef:SetValue(progress)
+			gui.Parent = lplr:FindFirstChild('PlayerGui')
+			self.handle = gui
+			self.handleMaid:GiveTask(function()
+				gui:Destroy()
+				if self.handle == gui then
+					self.handle = nil
+				end
+			end)
+			local tween = tweenService:Create(progress, TweenInfo.new(self.durationSeconds - self.displayProgressAfterSec, Enum.EasingStyle.Linear), {
+				Size = UDim2.fromScale(1, 1),
+			})
+			table.insert(self.tweens, tween)
+			tween:Play()
 		end
-		return {
-			Disconnect = destroy,
-			Destroy = destroy,
-			pressedSignal = clickHoldSignal,
-		}
+		if self.displayProgressAfterSec > 0 then
+			task.delay(self.displayProgressAfterSec, mount)
+		else
+			mount()
+		end
+		return self.handle
 	end,
-	startClick = function(self)
-		if self and self.showProgress then
-			self:showProgress(
-				Vector2.new(
-					workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize.X / 2 or 0,
-					workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize.Y / 2 or 0
-				),
-				1
-			)
+	hideProgress = function(self)
+		for _, tween in self.tweens do
+			tween:Cancel()
+		end
+		table.clear(self.tweens)
+		self.tweenMaid:DoCleaning()
+		self.handleMaid:DoCleaning()
+		if self.handle then
+			self.handle:Destroy()
+			self.handle = nil
 		end
 	end,
-	showProgress = function(self, position, duration)
-		return bedwars.ClickHold.new(self, position, nil, nil, duration)
+	endClick = function(self)
+		self:hideProgress()
+		if self.startedClickTime > 0 then
+			local elapsed = tick() - self.startedClickTime
+			if elapsed >= self.durationSeconds and self.onComplete then
+				self.onComplete()
+			end
+			if self.onPartialComplete then
+				self.onPartialComplete(elapsed / self.durationSeconds)
+			end
+		end
+		self.startedClickTime = -1
+	end,
+	cancelClick = function(self)
+		self.startedClickTime = -1
+		self:hideProgress()
+	end,
+	disable = function(self)
+		self.onComplete = nil
+		self.onPartialComplete = nil
+		self.startedClickTime = -1
+		self:hideProgress()
+	end,
+	setOnComplete = function(self, onComplete)
+		self.onComplete = onComplete
+	end,
+	setOnPartialComplete = function(self, onPartialComplete)
+		self.onPartialComplete = onPartialComplete
+	end,
+	updateDuration = function(self, durationSeconds)
+		self.durationSeconds = durationSeconds
 	end,
 }
+bedwars.ClickHold.Destroy = bedwars.ClickHold.disable
+bedwars.ClickHold.Disconnect = bedwars.ClickHold.disable
 
 local fovStatusMods = {}
 
@@ -2880,7 +3006,7 @@ bedwars.FovController = {
 		local tween = tweenService:Create(
 			gameCamera,
 			TweenInfo.new(0.22, Enum.EasingStyle.Cubic),
-			{ FieldOfView = self:getFOV() + 10 }
+			{ FieldOfView = self:getBaseFOV() + 10 }
 		)
 		self.activeFOVTween = tween
 		if next(self.fovOverrides) ~= nil then
@@ -2904,7 +3030,7 @@ bedwars.FovController = {
 		local tween = tweenService:Create(
 			gameCamera,
 			TweenInfo.new(0.22, Enum.EasingStyle.Cubic),
-			{ FieldOfView = self:getFOV() }
+			{ FieldOfView = self:getBaseFOV() }
 		)
 		self.activeFOVTween = tween
 		if next(self.fovOverrides) ~= nil then
@@ -3758,38 +3884,83 @@ bedwars.ProjectileController = {
 		if typeof(origin) == 'Vector3' then
 			return origin
 		end
+		if typeof(origin) == 'Instance' then
+			if origin:IsA('BasePart') then
+				local head = origin:FindFirstChild('Head')
+				local bulletOrigin = head and head:FindFirstChild('BulletOrigin')
+				if bulletOrigin then
+					return bulletOrigin.WorldPosition
+				end
+			else
+				local handle = origin:FindFirstChild('Handle')
+				local bulletOrigin = handle and handle:FindFirstChild('BulletOrigin')
+				if bulletOrigin then
+					return bulletOrigin.WorldPosition
+				end
+			end
+		end
 		local primary = lplr.Character and lplr.Character.PrimaryPart
 		return primary and primary.Position
 	end,
 	calculateImportantLaunchValues = function(self, projmeta, worldmeta, origin, shootpos)
 		if typeof(projmeta) ~= 'table' then
-			return {}
+			return nil
 		end
 		local meta = projmeta.getProjectileMeta and projmeta:getProjectileMeta() or nil
 		if typeof(meta) ~= 'table' then
-			return {}
+			return nil
 		end
 
 		local position = shootpos or self:getLaunchPosition(origin)
 		if typeof(position) ~= 'Vector3' then
-			return {}
+			return nil
 		end
-		if typeof(projmeta.fromPositionOffset) == 'Vector3' then
-			position = position + projmeta.fromPositionOffset
-		end
-
-		local projectileMeta = typeof(projmeta.projectile) == 'string' and bedwars.ProjectileMeta[projmeta.projectile]
-			or nil
-		local speed = (projectileMeta and projectileMeta.launchVelocity or meta.launchVelocity or 100)
+		local positionFrom = position + (projmeta.fromPositionOffset or Vector3.new(0, 2, 0))
+		local overrides = meta.getProjectileOverridesFunction and meta.getProjectileOverridesFunction(projmeta.player) or nil
+		local launchVelocity = overrides and overrides.launchVelocityOverride or meta.launchVelocity or 100
+		local speed = launchVelocity * (projmeta.velocityMultiplier or 1)
 		local gravity = (meta.gravitationalAcceleration or 196.2) * (projmeta.gravityMultiplier or 1)
-		local lifetime = (worldmeta and meta.predictionLifetimeSec or meta.lifetimeSec or 3)
+		local lifetime = overrides and overrides.lifetimeOverride or meta.lifetimeSec
+		local predictionLifetime = overrides and overrides.predictionLifetimeOverride or meta.predictionLifetimeSec
+		local deltaT = lifetime
+		if worldmeta then
+			deltaT = predictionLifetime
+		end
+		deltaT = deltaT or 3
+
+		local unit
+		if projmeta.targetPoint == nil or projmeta.lockedAimPoint then
+			local mouse = lplr:GetMouse()
+			local screenPoint = Vector2.new(mouse.X, mouse.Y)
+			if projmeta.inputInfo then
+				screenPoint = projmeta.inputInfo.initialPosition
+			end
+			if projmeta.lockedAimPoint then
+				screenPoint = projmeta.lockedAimPoint
+			end
+			local ray
+			if projmeta.startAtCenterOfCamera or (inputService.TouchEnabled and not (projmeta.inputInfo or projmeta.lockedAimPoint)) then
+				ray = gameCamera:ViewportPointToRay(gameCamera.ViewportSize.X / 2, gameCamera.ViewportSize.Y / 2)
+			else
+				ray = gameCamera:ScreenPointToRay(screenPoint.X, screenPoint.Y)
+			end
+			local direction = ray.Unit.Direction
+			if not meta.useDirectAim then
+				direction = (direction + Vector3.new(0, bedwars.BowConstantsTable.YTargetOffset, 0)).Unit
+			end
+			local magnitude = (gameCamera.CFrame.Position - positionFrom).Magnitude
+			local distance = meta.useDirectAim and math.max(speed * (lifetime or 3), 1) + magnitude or magnitude * bedwars.BowConstantsTable.CameraMultiplier
+			unit = (gameCamera.CFrame.Position + direction * distance - positionFrom).Unit
+		else
+			unit = (projmeta.targetPoint - positionFrom).Unit
+		end
 
 		return {
-			positionFrom = position,
-			initialVelocity = gameCamera.CFrame.LookVector * speed,
+			positionFrom = positionFrom,
+			initialVelocity = unit * speed,
 			gravitationalAcceleration = gravity,
-			deltaT = lifetime,
-			drawDurationSeconds = 5,
+			deltaT = deltaT,
+			drawDurationSeconds = projmeta.drawDurationSeconds,
 		}
 	end,
 	createLocalProjectile = function(_, source, ammo, projectileName, position, shootId, velocity, options)
@@ -4012,16 +4183,25 @@ bedwars.StatefulEntityKnockbackController = { lastImpulseTime = 0 }
 
 bedwars.PartyController = {
 	leaveParty = function()
-		bedwars.Client:Get('leaveParty'):CallServer()
+		local remote = lobbyEvents and lobbyEvents:FindFirstChild('leaveParty')
+		if remote then
+			remote:FireServer()
+		end
 	end,
 }
 
 bedwars.QueueController = {
 	joinQueue = function(_, queueType)
-		bedwars.Client:Get('joinQueue'):SendToServer({ queue_type = queueType })
+		local remote = lobbyEvents and lobbyEvents:FindFirstChild('joinQueue')
+		if remote then
+			remote:FireServer({ queueType = queueType })
+		end
 	end,
 	leaveQueue = function()
-		bedwars.Client:Get('leaveQueue'):SendToServer()
+		local remote = lobbyEvents and lobbyEvents:FindFirstChild('leaveQueue')
+		if remote then
+			remote:FireServer()
+		end
 	end,
 }
 
@@ -4115,9 +4295,9 @@ bedwars.WindWalkerController = {
 	spawnOrb = function() end
 }
 
-bedwars.Client:OnEvent('WindWalkerSpeedUpdate', function(data)
+vape:Clean(bedwars.Client:OnEvent('WindWalkerSpeedUpdate', function(data)
 	bedwars.WindWalkerController:updateSpeed(data.multiplier)
-end)
+end))
 
 bedwars.BatteryEffectsController = {
 	liveBatteries = {},
@@ -4134,13 +4314,15 @@ bedwars.BlockKickerKitController = {
 bedwars.CannonHandController = {
 	launchSelf = function(self, plr)
 		local launchSelfRemote = bedwars.Client:Get('LaunchSelfFromCannon')
-		launchSelfRemote:CallServer({ cannonBlockPos = plr.Position }):andThen(function()
-			if entitylib.isAlive then
-				lplr.Character.PrimaryPart:ApplyImpulse(
-					lplr.Character.PrimaryPart.LookVector * (lplr.Character.PrimaryPart.AssemblyMass or 1) * 200
-				)
-			end
-		end)
+		local launched = launchSelfRemote:CallServer({ cannonBlockPos = bedwars.BlockController:getBlockPosition(plr.Position) })
+		if not launched or not entitylib.isAlive then
+			return
+		end
+		local lookVector = plr:GetAttribute('LookVector')
+		local root = lplr.Character and lplr.Character.PrimaryPart
+		if lookVector and root then
+			root:ApplyImpulse(lookVector * root.AssemblyMass * 200)
+		end
 	end,
 }
 bedwars.CatController = {
@@ -4165,6 +4347,8 @@ bedwars.JailorController = { collectEntity = function() end }
 bedwars.StarCollectorController = { collectEntity = function() end }
 bedwars.LaunchPadController = {
 	lastLaunch = 0,
+	lastUsed = 0,
+	usedCount = 0,
 	attemptLaunch = function(self, pad, team)
 		if team and lplr:GetAttribute('Team') ~= team then
 			return
@@ -4180,28 +4364,47 @@ bedwars.LaunchPadController = {
 		self.lastLaunch = workspace:GetServerTimeNow()
 
 		local strength, dir =
-			pad:GetAttribute('Strength') or 1, workspace:GetAttribute('Direction') or Vector3.new(0, 1, 0)
+			pad:GetAttribute('Strength') or 1, pad:GetAttribute('Direction') or Vector3.new(0, 1, 0)
 		task.spawn(function()
-			local useLaunchPad = bedwars.Client:Get('UseLaunchPad')
-			useLaunchPad:SendToServer({ launchPad = pad }):andThen(function()
-				lplr.Character.Humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+			bedwars.Client:Get('UseLaunchPad'):SendToServer({ launchPad = pad })
+			local serverTime = workspace:GetServerTimeNow()
+			if self.lastUsed + 5 < serverTime then
+				self.usedCount = 0
+			end
+			self.lastUsed = serverTime
+			local multiplier = 1 - math.min(0.7, self.usedCount * 0.05)
+			self.usedCount += 1
+			lplr.Character.Humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
 
-				local plrMass = lplr.Character.PrimaryPart.AssemblyMass * 100 * strength
-				lplr.Character.PrimaryPart:ApplyImpulse(Vector3.new(plrMass, plrMass, plrMass) * dir)
-			end)
+			local plrMass = lplr.Character.PrimaryPart.AssemblyMass * 100 * strength * multiplier
+			lplr.Character.PrimaryPart:ApplyImpulse(Vector3.new(plrMass, plrMass, plrMass) * dir)
 		end)
+		self.launched = true
 	end,
+}
+local scytheAnimations = {
+	{ fpAnimation = bedwars.AnimationType.SCYTHE_SLASH_1_FP, animation = bedwars.AnimationType.SCYTHE_SLASH_1 },
+	{ fpAnimation = bedwars.AnimationType.SCYTHE_SLASH_2_FP, animation = bedwars.AnimationType.SCYTHE_SLASH_2 },
+	{ fpAnimation = bedwars.AnimationType.SCYTHE_PULL_1_FP, animation = bedwars.AnimationType.SCYTHE_PULL_1 },
 }
 bedwars.ScytheController = {
 	playLocalAnimation = function()
-		local animationId = bedwars.AnimationUtil:fetchAnimationIndexId('SCYTHE_SWING')
-		local assetId = bedwars.BlockController:getAnimationController():getAssetId(animationId)
-		return bedwars.AnimationUtil:playAnimation(lplr, assetId)
+		local animation = scytheAnimations[(lplr:GetAttribute('ScytheCount') or 0) % #scytheAnimations + 1]
+		if animation.fpAnimation ~= 0 then
+			bedwars.ViewmodelController:playAnimation(animation.fpAnimation)
+		end
+		local handle = bedwars.GameAnimationUtil:playAnimation(lplr, animation.animation)
+		local track = handle and handle.GetTrack and handle:GetTrack() or nil
+		local sword = bedwars.ItemMeta.stone_scythe and bedwars.ItemMeta.stone_scythe.sword
+		if track and track.Length > 0 and sword and sword.attackSpeed then
+			track:AdjustSpeed(track.Length / sword.attackSpeed)
+		end
 	end,
 }
 bedwars.SpiritAssassinController = {
-	useSpirit = function()
-		bedwars.Client:Get('UseSpirit'):SendToServer()
+	useSpirit = function(_, plr, spirit)
+		local secret = spirit and spirit:GetAttribute('SpiritSecret')
+		return bedwars.Client:Get('UseSpirit'):CallServer({ secret = secret })
 	end,
 }
 bedwars.RavenController = {
@@ -4213,7 +4416,13 @@ bedwars.ItemDropController = {
 	dropItemInHand = function()
 		local hand = lplr.Character and lplr.Character:FindFirstChild('HandInvItem')
 		if hand and hand.Value then
-			bedwars.Client:Get(remotes.DropItem):SendToServer({ item = hand.Value })
+			local dropped = bedwars.Client:Get(remotes.DropItem):CallServer({ item = hand.Value })
+			if dropped then
+				dropped:SetAttribute('ClientDropTime', tick())
+				if bedwars.SoundList.DROP_ITEM then
+					bedwars.SoundManager:playAudio(bedwars.SoundList.DROP_ITEM)
+				end
+			end
 		end
 	end,
 }
@@ -4350,7 +4559,7 @@ bedwars.placeBlock = function(pos, item, mouseInfo)
 	-- scaffold places the same block repeatedly; cache the item lookup so the
 	-- inventory scan isn't repeated on every placement
 	local itemData
-	if item == _placeBlockItemName then
+	if item == _placeBlockItemName and _placeBlockItemData and _placeBlockItemData.tool and _placeBlockItemData.tool.Parent then
 		itemData = _placeBlockItemData
 	else
 		itemData = getItem(item)
@@ -4656,6 +4865,7 @@ local zapFolder = replicatedStorage:FindFirstChild('ZAP')
 local zapRemote = zapFolder and zapFolder:FindFirstChild('ZAP_RELIABLE')
 local zapBlockHandlers = { PlaceBlockEvent = {}, BreakBlockEvent = {} }
 local zapEntityDamageHandlers = {}
+local zapEntityDeathHandlers = {}
 local zapFiredAt = {}
 
 -- break forwards (blockPosition, blockName, hitPosition, normal, player), place only
@@ -4809,6 +5019,46 @@ if zapRemote and typeof(buffer) == 'table' then
 			end
 		end
 
+		local function readZapEntityDeath()
+			local death = {}
+			death.teamIdBefore = readOptional(function()
+				return readString(readU16())
+			end)
+			death.entityInstance = readOptional(readInstance)
+			death.itemUsed = readOptional(function()
+				return readString(readU16())
+			end)
+			death.damageType = readU8()
+			death.fromEntity = readOptional(readInstance)
+			local position = Vector3.new(readF32(), readF32(), readF32())
+			local axis = Vector3.new(readF32(), readF32(), readF32())
+			death.cframe = axis.Magnitude == 0 and CFrame.new(position) or CFrame.fromAxisAngle(axis, axis.Magnitude) + position
+			death.respawnDuration = readF64()
+			death.multiKillCount = readOptional(readU16)
+			death.deathPayout = readOptional(function()
+				local payouts = {}
+				for _ = 1, readU16() do
+					local payoutType = readF64()
+					local payout = {}
+					for _ = 1, readU16() do
+						local itemType = readString(readU16())
+						payout[itemType] = {
+							amount = readF64(),
+							visualOnly = readOptional(readBool),
+						}
+					end
+					payouts[payoutType] = payout
+				end
+				return payouts
+			end)
+			death.finalKill = readOptional(readBool)
+			death.noKillSound = readOptional(readBool)
+			death.customUI = readOptional(readBool)
+			for _, handler in zapEntityDeathHandlers do
+				task.spawn(handler, death)
+			end
+		end
+
 		pcall(function()
 			while cursor < length do
 				local id = readU8()
@@ -4832,6 +5082,8 @@ if zapRemote and typeof(buffer) == 'table' then
 						player = instances and instances[instanceIndex]
 					end
 					dispatchZapBlock('BreakBlockEvent', position, blockName, hitPosition, normal, player)
+				elseif id == 10 then
+					readZapEntityDeath()
 				else
 					return
 				end
@@ -4852,6 +5104,17 @@ bedwars.ZapNetworking = {
 				local index = table.find(zapEntityDamageHandlers, handler)
 				if index then
 					table.remove(zapEntityDamageHandlers, index)
+				end
+			end
+		end,
+	},
+	EntityDeathEventZap = {
+		On = function(handler)
+			table.insert(zapEntityDeathHandlers, handler)
+			return function()
+				local index = table.find(zapEntityDeathHandlers, handler)
+				if index then
+					table.remove(zapEntityDeathHandlers, index)
 				end
 			end
 		end,
@@ -4926,12 +5189,12 @@ vape:Clean(bedwars.ZapNetworking.EntityDamageEventZap.On(function(...)
 	})
 end))
 
---[[do -- this code was written by a human btw
+do -- this code was written by a human btw
 	if not vape.Connections then return end
 	vape:Clean(bedwars.ZapNetworking.EntityDeathEventZap.On(function(...)
 		vapeEvents['EntityDeathEvent']:Fire(...)
 	end))
-end]]
+end
 
 local function invalidateBlockCache(blockPosition)
 	for i, v in cache do
@@ -5039,6 +5302,24 @@ task.spawn(function()
 end)
 
 vape:Clean(function()
+	for part in table.clone(blockConnections) do
+		unregisterBlock(part)
+	end
+	table.clear(blockParts)
+	table.clear(blockRoots)
+	table.clear(blockRegistered)
+	table.clear(pendingPlacements)
+	bedwars.BlockBreaker.healthbarMaid:DoCleaning()
+	bedwars.BlockBreaker.maid:DoCleaning()
+	if breakSwing then
+		breakSwing.animation:Stop()
+		breakSwing.animation:Destroy()
+		if breakSwing.viewmodel then
+			breakSwing.viewmodel:Stop()
+			breakSwing.viewmodel:Destroy()
+		end
+		breakSwing = nil
+	end
 	for _, v in vapeEvents do
 		v:Destroy()
 	end
