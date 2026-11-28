@@ -583,7 +583,7 @@ do
 		end
 
 		self.Headers = {
-			Cookie = 'sp_dc='..readfile('newvape/profiles/spotify.txt')..';',
+			Cookie = 'sp_dc='..readfile('newvape/profiles/spotify.txt'):gsub('[\r\n]+', '')..';',
 			['User-Agent'] = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:158.0) Gecko/20100101 Firefox/158.0'
 		}
 
