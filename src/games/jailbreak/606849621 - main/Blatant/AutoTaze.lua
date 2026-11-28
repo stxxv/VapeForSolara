@@ -1,7 +1,6 @@
 local AutoTaze
 local Range
 local HandCheck
-local VehicleCheck
 local CooldownBar
 local cdholder, cdframe, cdlabel
 
@@ -50,14 +49,16 @@ AutoTaze = vape.Categories.Blatant:CreateModule({
 						local entities = entitylib.AllPosition({
 							Players = true,
 							Part = 'RootPart',
-							Range = Range.Value,
+							Range = Range.ValueMax,
 							Wallcheck = true,
 							Arrest = true
 						})
 
 						if (taser:GetAttribute('NextUse') or 0) < os.clock() then
+							local localPos = entitylib.character.RootPart.Position
+
 							for _, entity in entities do
-								if isIllegal(entity) and (entity.VehicleTimer or 0) < os.clock() and not ((VehicleCheck.Enabled and entity.Character:GetAttribute('InVehicle')) or entity.Head.CanCollide) then
+								if isIllegal(entity) and (not (entity.VehicleState or entity.Tazed)) and (entity.VehicleTimer or 0) < os.clock() and (entity.RootPart.Position - localPos).Magnitude > Range.ValueMin then
 									local lastEquipped
 									if not isTaser then
 										lastEquipped = jb.ItemSystemController:GetLocalEquipped()
@@ -94,7 +95,6 @@ AutoTaze = vape.Categories.Blatant:CreateModule({
 					end
 
 					cdholder.Visible = taser and (taser:GetAttribute('NextUse') or 0) > os.clock() or false
-
 					if cdholder.Visible then
 						local diff = (taser:GetAttribute('NextUse') or 0) - os.clock()
 						cdframe.Size = UDim2.new(math.clamp(diff / 10, 0, 1), -2, 1, -2)
@@ -112,22 +112,18 @@ AutoTaze = vape.Categories.Blatant:CreateModule({
 	end,
 	Tooltip = 'Immobilizes entities around you'
 })
-Range = AutoTaze:CreateSlider({
-	Name = 'Range',
+Range = AutoTaze:CreateRangeSlider({
+	Name = 'Taze Range',
 	Min = 0,
 	Max = 75,
-	Default = 75,
+	DefaultMin = 20,
+	DefaultMax = 75,
 	Suffix = function(val)
 		return val == 1 and 'stud' or 'studs'
 	end
 })
 HandCheck = AutoTaze:CreateToggle({
 	Name = 'Hand Check'
-})
-VehicleCheck = AutoTaze:CreateToggle({
-	Name = 'Vehicle Check',
-	Tooltip = 'Avoid tazing players in vehicles (RECOMMENDED)',
-	Default = true
 })
 CooldownBar = AutoTaze:CreateToggle({
 	Name = 'Cooldown Bar',
@@ -138,14 +134,14 @@ CooldownBar = AutoTaze:CreateToggle({
 			cdholder.BorderSizePixel = 0
 			cdholder.BackgroundTransparency = 0.7
 			cdholder.AnchorPoint = Vector2.new(0.5, 0)
-			cdholder.BackgroundColor3 = Color3.new(1, 1, 1)
+			cdholder.BackgroundColor3 = Color3.new(1, 1, 0.4)
 			cdholder.Size = UDim2.new(0.1, 0, 0, 5)
-			cdholder.Position = UDim2.fromScale(0.5, 0.55)
+			cdholder.Position = UDim2.new(0.5, 0, 0.55, 28)
 			cdholder.Parent = vape.gui
 			cdframe = Instance.new('Frame')
 			cdframe.BorderSizePixel = 0
 			cdframe.BackgroundTransparency = 0.3
-			cdframe.BackgroundColor3 = Color3.new(1, 1, 1)
+			cdframe.BackgroundColor3 = Color3.new(1, 1, 0.4)
 			cdframe.Size = UDim2.new(1, -2, 1, -2)
 			cdframe.Position = UDim2.fromOffset(1, 1)
 			cdframe.Parent = cdholder
@@ -153,7 +149,7 @@ CooldownBar = AutoTaze:CreateToggle({
 			cdlabel.Size = UDim2.new(1, 0, 0, 14)
 			cdlabel.Position = UDim2.fromOffset(0, 10)
 			cdlabel.BackgroundTransparency = 1
-			cdlabel.TextColor3 = Color3.new(1, 1, 1)
+			cdlabel.TextColor3 = Color3.new(1, 1, 0.4)
 			cdlabel.TextScaled = true
 			cdlabel.TextStrokeTransparency = 0
 			cdlabel.Font = Enum.Font.Arial
@@ -165,5 +161,5 @@ CooldownBar = AutoTaze:CreateToggle({
 			end
 		end
 	end,
-	Tooltip = 'Show the cooldown for arresting'
+	Tooltip = 'Show the cooldown for tazing'
 })
