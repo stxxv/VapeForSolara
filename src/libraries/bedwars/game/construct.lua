@@ -61,7 +61,7 @@ local function run(func)
         end
 
         writefile('newvape/error.txt', contents)
-        notif('Vape', `Module failed to load: {tostring(err)}`, 10, 'alert')
+        notif('Vape', `Core failed to load: {tostring(err)}`, 10, 'alert')
     end)
 end
 
@@ -494,7 +494,7 @@ if not ce then
         local storeChanged = bedwars.Store.changed:connect(updateStore)
         updateStore(bedwars.Store:getState(), {})
 
-        for _, event in {'MatchEndEvent', 'EntityDeathEvent', 'BedwarsBedBreak', 'BalloonPopped', 'AngelProgress', 'GrapplingHookFunctions'} do
+        for _, event in {'MatchEndEvent', 'BedwarsBedBreak', 'BalloonPopped', 'AngelProgress', 'GrapplingHookFunctions'} do
             if not vape.Connections then return end
             bedwars.Client:WaitFor(event):andThen(function(connection)
                 vape:Clean(connection:Connect(function(...)
@@ -502,6 +502,13 @@ if not ce then
                 end))
             end)
         end
+
+		do -- this code was written by a human btw
+			if not vape.Connections then return end
+			vape:Clean(bedwars.ZapNetworking.EntityDeathEventZap.On(function(...)
+				vapeEvents['EntityDeathEvent']:Fire(...)
+			end))
+		end
 
         vape:Clean(bedwars.ZapNetworking.EntityDamageEventZap.On(function(...)
             vapeEvents.EntityDamageEvent:Fire({
@@ -4639,7 +4646,7 @@ hookEvent('MatchEndEvent', function(winTable)
 	vapeEvents.MatchEndEvent:Fire(winTable)
 end)
 
-for _, event in { 'EntityDeathEvent', 'BedwarsBedBreak', 'BalloonPopped', 'AngelProgress', 'GrapplingHookFunctions' } do
+for _, event in {'BedwarsBedBreak', 'BalloonPopped', 'AngelProgress', 'GrapplingHookFunctions' } do
 	hookEvent(event, function(...)
 		vapeEvents[event]:Fire(...)
 	end)
@@ -4918,6 +4925,13 @@ vape:Clean(bedwars.ZapNetworking.EntityDamageEventZap.On(function(...)
 		disableDamageHighlight = select(13, ...),
 	})
 end))
+
+--[[do -- this code was written by a human btw
+	if not vape.Connections then return end
+	vape:Clean(bedwars.ZapNetworking.EntityDeathEventZap.On(function(...)
+		vapeEvents['EntityDeathEvent']:Fire(...)
+	end))
+end]]
 
 local function invalidateBlockCache(blockPosition)
 	for i, v in cache do
