@@ -338,7 +338,7 @@ function vape:UpdateTextGUI(afterload)
 		if LabelCustom.Visible then
 			local size = getfontbounds(LabelCustom.ContentText, LabelCustom.TextSize, LabelCustom.FontFace)
 			LabelCustom.Size = UDim2.fromOffset(size.X, size.Y)
-			LabelCustom.Position = UDim2.new(isRight and 1 / Scale.Scale or 0, isRight and -size.X or 0, 0, (Logo.Visible and 32 or 8))
+			LabelCustom.Position = UDim2.new(isRight and 1 / Scale.Scale or 0, isRight and -size.X or 0, 0, (Logo.Visible and 34 or 8))
 		end
 
 		local Previous = {}
@@ -389,21 +389,27 @@ function vape:UpdateTextGUI(afterload)
 					line2.Position = UDim2.new()
 					line2.Name = 'Line'
 					line2.Parent = bkg
+					local clip = Instance.new('Frame')
+					clip.BackgroundTransparency = 1
+					clip.ClipsDescendants = true
+					clip.Position = isRight and UDim2.new(1, -2, 0, 0) or UDim2.new()
+					clip.Size = UDim2.new(0, 2, 1, 0)
+					clip.Parent = bkg
 					colorline = Instance.new('Frame')
-					colorline.BorderSizePixel = 0
-					colorline.Position = isRight and UDim2.new(1, -4, 0, 0) or UDim2.new()
-					colorline.Size = UDim2.new(0, 4, 1, 0)
-					colorline.Parent = bkg
+					colorline.Position = isRight and UDim2.new(1, -8, 0, 0) or UDim2.new()
+					colorline.Size = UDim2.new(0, 8, 1, 0)
+					colorline.Parent = clip
 					local colorcorner = Instance.new('UICorner')
 					colorcorner.CornerRadius = UDim.new()
 					colorcorner.Parent = colorline
 				end
 
 				local label = Instance.new('TextLabel')
+				label.AutoLocalize = false
 				label.BackgroundTransparency = 1
 				label.BorderSizePixel = 0
 				label.FontFace = FontOption.Value
-				label.Position = UDim2.fromOffset(isRight and 5 or 9, 2)
+				label.Position = UDim2.fromOffset(isRight and 6 or 9, 2)
 				label.Text = name..(module.ExtraText and " <font color='#A8A8A8'>"..module.ExtraText()..'</font>' or '')
 				label.TextSize = 18
 				label.RichText = true
@@ -412,7 +418,7 @@ function vape:UpdateTextGUI(afterload)
 				label.Size = UDim2.fromOffset(size.X, size.Y)
 
 				if Shadow.Enabled then
-					local shadowlabel = label:Clone()
+					local shadowlabel = Instance.fromExisting(label)
 					shadowlabel.Position = UDim2.fromOffset(label.Position.X.Offset + 1, label.Position.Y.Offset + 1)
 					shadowlabel.Text = label.ContentText
 					shadowlabel.TextColor3 = Color3.new()
@@ -477,7 +483,7 @@ function vape:UpdateTextGUI(afterload)
 				local top = (not topLabel or (topLabel.Size.X.Offset < label.Size.X.Offset)) and 4 or 0
 				local bottom = (not bottomLabel or (bottomLabel.Size.X.Offset < label.Size.X.Offset)) and 4 or 0
 
-				label.Color.Parent.Line.Visible = index ~= firstIndex
+				label.Color.Parent.Parent.Line.Visible = index ~= firstIndex
 				label.Color.UICorner.TopLeftRadius = isRight and UDim.new() or UDim.new(0, index == firstIndex and 4 or 0)
 				label.Color.UICorner.TopRightRadius = isRight and UDim.new(0, index == firstIndex and 4 or 0) or UDim.new()
 				label.Color.UICorner.BottomLeftRadius = isRight and UDim.new() or UDim.new(0, index == lastIndex and 4 or 0)
@@ -499,7 +505,7 @@ end
 function TextGUI:UpdateColor(hue, sat, val, default)
 	LogoGradient.Color = ColorSequence.new({
 		ColorSequenceKeypoint.new(0, Color3.fromHSV(hue, sat, val)),
-		ColorSequenceKeypoint.new(1, Gradient.Enabled and Color3.fromHSV(vape:Color((hue - 0.075) % 1)) or Color3.fromHSV(hue, sat, val))
+		ColorSequenceKeypoint.new(1, Gradient.Enabled and Color3.fromHSV(vape:Color((hue - 0.05) % 1)) or Color3.fromHSV(hue, sat, val))
 	})
 	LogoGradient2.Color = Gradient.Enabled and GradientV4.Enabled and LogoGradient.Color or ColorSequence.new({
 		ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),

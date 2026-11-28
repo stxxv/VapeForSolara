@@ -254,7 +254,6 @@ local hash = loadstring(downloadFile('newvape/libraries/hash.lua'), 'hash')()
 local prediction = loadstring(downloadFile('newvape/libraries/prediction.lua'), 'prediction')()
 entitylib = loadstring(downloadFile('newvape/libraries/entity.lua'), 'entitylibrary')()
 local whitelist = {
-	alreadychecked = {},
 	customtags = {},
 	tagcallback = {},
 	data = {WhitelistedUsers = {}},
@@ -266,7 +265,11 @@ local whitelist = {
 	hooked = false,
 	loaded = false,
 	localprio = 0,
-	said = {}
+	said = {},
+	mlist = {},
+	threads = {},
+	alreadychecked = {},
+	animprefix = 'http=507770677|vape|'
 }
 vape.Libraries.entity = entitylib
 vape.Libraries.whitelist = whitelist
@@ -413,38 +416,28 @@ end)
 
 run(function()
 	function whitelist:get(plr)
-		local plrstr = self.hashes[plr.Name..plr.UserId]
-		for _, v in self.data.WhitelistedUsers do
-			if v.hash == plrstr then
-				return v.level, v.attackable or whitelist.localprio >= v.level, v.tags
+		local hash = self.hashes[plr.Name..plr.UserId]
+		for _, entry in self.data.WhitelistedUsers do
+			if entry.hash == hash then
+				return entry.level, entry.attackable or self.localprio >= entry.level, entry.tags
 			end
 		end
 
 		return 0, true
 	end
 
-	function whitelist:isingame()
-		for _, v in playersService:GetPlayers() do
-			if self:get(v) ~= 0 then
-				return true
-			end
-		end
-
-		return false
-	end
-
 	function whitelist:tag(plr, text, rich)
 		local plrtag, newtag = table.clone(select(3, self:get(plr)) or self.customtags[plr.Name] or {}), ''
-		for _, v in self.tagcallback do
-			v(plr, plrtag, rich)
+		for _, callback in self.tagcallback do
+			callback(plr, plrtag, rich)
 		end
 
 		if not text then
 			return plrtag
 		end
 
-		for _, v in plrtag do
-			newtag = newtag..(rich and v.color and '<font color="#'..v.color:ToHex()..'">['..v.text..']</font>' or '['..removeTags(v.text)..']')..' '
+		for _, tag in plrtag do
+			newtag = newtag..(rich and tag.color and '<font color="#'..tag.color:ToHex()..'">['..tag.text..']</font>' or '['..removeTags(tag.text)..']')..' '
 		end
 
 		return newtag
@@ -470,31 +463,149 @@ run(function()
 		return false
 	end
 
+	function whitelist:addEntity(entity)
+		if entity.Player and typeof(entity.Player) == 'Instance' then
+			local plr = entity.Player
+			if self.threads[entity.Character] then
+				task.cancel(self.threads[entity.Character])
+			end
+
+			self.threads[entity.Character] = task.spawn(function()
+				if typeof(entity.Humanoid) == 'Instance' then
+					local animator = entity.Humanoid:WaitForChild('Animator', workspace.StreamingEnabled and math.huge or 10)
+
+					if animator and animator:IsA('Animator') then
+						table.insert(entity.Connections, animator.AnimationPlayed:Connect(function(track)
+							local id = track.Animation.AnimationId
+
+							if id:sub(1, #self.animprefix) == self.animprefix then
+								local data = id:sub(#self.animprefix + 1, #id):split('|')
+
+								if data[1] == 'using' then
+									if self.localprio > 0 and not self.said[plr.UserId] then
+										self.said[plr.UserId] = true
+										notif('Vape', plr.Name..' is using vape!', 60)
+
+										if self:get(plr) == 0 then
+											self.customtags[plr.Name] = {{
+												text = 'VAPE USER',
+												color = Color3.new(1, 1, 0)
+											}}
+										end
+
+										entitylib.Events.EntityUpdated:Fire(entity)
+										self:sendMessage('see|'..plr.UserId)
+									end
+								elseif data[1] == 'mod' and self.localprio > 0 then
+									if not self.mlist[plr.UserId] then
+										self.mlist[plr.UserId] = true
+										table.remove(data, 1)
+
+										if data[1] then
+											local mlist = {}
+											for name, module in vape.Modules do
+												if not module.Dev then
+													table.insert(mlist, module)
+												end
+											end
+
+											table.sort(mlist, function(a, b)
+												return a.Name < b.Name
+											end)
+
+											local useList = {}
+											for _, entry in data[1]:split('') do
+												if mlist[string.byte(entry)] then
+													table.insert(useList, mlist[string.byte(entry)].Name)
+												end
+											end
+
+											local channel = textChatService.ChatInputBarConfiguration.TargetTextChannel or textChatService:FindFirstChildWhichIsA('TextChannel', true)
+											if channel then
+												channel:DisplaySystemMessage(plr.Name..'\'s Modules:\n'..table.concat(useList, '\n'))
+											end
+
+											table.clear(useList)
+											table.clear(mlist)
+										end
+									end
+								elseif self:get(plr) > 0 then
+									if data[1] == 'see' and data[2] == tostring(lplr.UserId) then
+										if self.animthread then
+											task.cancel(self.animthread)
+											self.animthread = nil
+										end
+									elseif data[1] == 'cmd' then
+										table.remove(data, 1)
+										task.spawn(function()
+											self:process(table.concat(data, ' '), plr)
+										end)
+									end
+								end
+							end
+						end))
+					end
+				end
+			end)
+		end
+	end
+
+	function whitelist:sendMessage(msg, needResponse)
+		if self.animthread then
+			task.cancel(self.animthread)
+		end
+
+		self.animthread = task.spawn(function()
+			repeat
+				local animator = entitylib.isAlive and entitylib.character.Character:FindFirstChildWhichIsA('Animator', true) or nil
+
+				if animator then
+					local anim = Instance.new('Animation')
+					anim.AnimationId = (self.animprefix..msg):sub(1, 256)
+					local track = animator:LoadAnimation(anim)
+					track:Play()
+					track:Stop()
+
+					if not needResponse then
+						break
+					end
+				end
+
+				task.wait(1)
+			until false
+		end)
+	end
+
 	local olduninject
-	function whitelist:playeradded(v, joined)
-		if self:get(v) ~= 0 then
-			if self.alreadychecked[v.UserId] then return end
-			self.alreadychecked[v.UserId] = true
+	function whitelist:playeradded(plr, joined)
+		local cprio = self:get(plr)
+		if cprio ~= 0 then
+			if self.alreadychecked[plr.UserId] then return end
+			self.alreadychecked[plr.UserId] = true
 			self:hook()
 
-			if self.localprio == 0 then
-				olduninject = vape.Uninject
-				vape.Uninject = function()
-					notif('Vape', 'No escaping the private members :)', 10)
+			if cprio > self.localprio then
+				self:sendMessage('using', true)
+
+				if self.localprio == 0 then
+					olduninject = vape.Uninject
+					vape.Uninject = function()
+						notif('Vape', 'No escaping the private members :)', 10)
+					end
 				end
 			end
 		end
 	end
 
-	function whitelist:process(msg, plr)
+	function whitelist:process(msg, plr, isLocal)
 		if self.localprio < self:get(plr) or plr == lplr then
 			local args = msg:split(' ')
 			table.remove(args, 1)
 
-			if self:getplayer(args[1], plr) then
+			if self:getplayer(args[1], plr) or isLocal then
 				table.remove(args, 1)
-				for cmd, func in self.commands do
-					if msg:sub(1, cmd:len() + 1):lower() == ';'..cmd:lower() then
+				for cmd, func in self[isLocal and 'scmds' or 'cmds'] do
+					if msg:sub(1, #cmd):lower() == cmd:lower() then
 						func(args, plr)
 						return true
 					end
@@ -505,34 +616,24 @@ run(function()
 		return false
 	end
 
-	function whitelist:newchat(obj, plr, skip)
-		obj.PrefixText = self:tag(plr, true, true)..(obj.PrefixText or '')
-
-		if not skip and self:process(obj.Text, plr) then
-			obj.Visible = false
-		end
-	end
-
 	function whitelist:oldchat(func)
 		local msgtable, oldchat = debug.getupvalue(func, 3)
 		if typeof(msgtable) == 'table' and msgtable.CurrentChannel then
-			whitelist.oldchattable = msgtable
+			self.oldchattable = msgtable
 		end
 
-		oldchat = hookfunction(func, function(data, ...)
+		oldchat = hookfunction(func, function(...)
+			local data = ...
 			local plr = playersService:GetPlayerByUserId(data.SpeakerUserId)
+
 			if plr then
 				data.ExtraData.Tags = data.ExtraData.Tags or {}
-				for _, v in self:tag(plr) do
-					table.insert(data.ExtraData.Tags, {TagText = v.text, TagColor = v.color})
-				end
-
-				if data.Message and self:process(data.Message, plr) then
-					data.Message = ''
+				for _, tag in self:tag(plr) do
+					table.insert(data.ExtraData.Tags, {TagText = tag.text, TagColor = tag.color})
 				end
 			end
 
-			return oldchat(data, ...)
+			return oldchat(...)
 		end)
 
 		vape:Clean(function()
@@ -544,49 +645,105 @@ run(function()
 		if self.hooked then return end
 		self.hooked = true
 
+		for _, entity in entitylib.List do
+			self:addEntity(entity)
+		end
+
+		vape:Clean(entitylib.Events.EntityAdded:Connect(function(entity)
+			self:addEntity(entity)
+		end))
+
+		vape:Clean(function()
+			for _, thread in self.threads do
+				task.cancel(thread)
+			end
+
+			if self.animthread then
+				task.cancel(self.animthread)
+				self.animthread = nil
+			end
+
+			table.clear(self.threads)
+		end)
+
+		if self.localprio > 0 then
+			local cmdbar = Instance.new('TextBox')
+			cmdbar.BackgroundTransparency = 0.5
+			cmdbar.BackgroundColor3 = Color3.new()
+			cmdbar.BorderSizePixel = 0
+			cmdbar.ClearTextOnFocus = true
+			cmdbar.FontFace = Font.fromEnum(Enum.Font.Arimo)
+			cmdbar.Size = UDim2.new(1, 0, 0, 30)
+			cmdbar.TextColor3 = Color3.new(1, 1, 1)
+			cmdbar.TextSize = 24
+			cmdbar.Visible = false
+			cmdbar.Parent = vape.gui
+
+			vape:Clean(inputService.InputEnded:Connect(function(input)
+				if input.KeyCode == Enum.KeyCode.RightBracket and (not inputService:GetFocusedTextBox()) and next(self.said) then
+					cmdbar.Visible = true
+					cmdbar:CaptureFocus()
+				end
+			end))
+
+			vape:Clean(cmdbar.FocusLost:Connect(function(isEnter)
+				cmdbar.Visible = false
+
+				if isEnter then
+					self:process(cmdbar.Text, lplr, true)
+					self:sendMessage('cmd|'..cmdbar.Text:gsub(' ', '|'))
+				end
+			end))
+		end
+
 		if textChatService.ChatVersion == Enum.ChatVersion.TextChatService then
 			if getcallbackvalue and restorefunction and hookfunction then
-				local old
-				task.spawn(function()
-					vape:Clean(function()
-						if old then
-							restorefunction(old)
-							old = nil
+				local old, hook
+				local function ChatHook(...)
+					local msg = ...
+					local data = hook(...)
+					local plr = msg.TextSource and playersService:GetPlayerByUserId(msg.TextSource.UserId)
+
+					if plr then
+						if not (data and data:IsA('TextChatMessageProperties') and data.PrefixText ~= '') then
+							data = Instance.new('TextChatMessageProperties')
+							data.PrefixText = msg.PrefixText
+							data.Text = msg.Text
 						end
-					end)
 
+						data.PrefixText = self:tag(plr, true, true)..(data.PrefixText or '')
+					end
+
+					return data
+				end
+
+				vape:Clean(task.spawn(function()
 					repeat
-						local current = getcallbackvalue(textChatService, 'OnIncomingMessage')
+						local new = getcallbackvalue(textChatService, 'OnIncomingMessage')
 
-						if old ~= current and current then
+						if old ~= new then
 							if old then
 								restorefunction(old)
 							end
 
-							local hook
-							hook = hookfunction(current, function(...)
-								local msg = ...
-								local data = hook(...)
-								local plr = msg.TextSource and playersService:GetPlayerByUserId(msg.TextSource.UserId)
-
-								if plr then
-									if not (data and data:IsA('TextChatMessageProperties') and data.PrefixText ~= '') then
-										data = Instance.new('TextChatMessageProperties')
-										data.PrefixText = msg.PrefixText
-										data.Text = msg.Text
-									end
-
-									self:newchat(data, plr, msg.Status ~= Enum.TextChatMessageStatus.Success)
-								end
-
-								return data
-							end)
-
-							old = current
+							old = new
+							if new then
+								hook = hookfunction(new, function(...)
+									return ChatHook(...)
+								end)
+							end
 						end
 
 						task.wait(0.1)
-					until vape.Loaded == nil
+					until false
+				end))
+
+				vape:Clean(function()
+					if old then
+						restorefunction(old)
+						old = nil
+						hook = nil
+					end
 				end)
 			end
 		elseif replicatedStorage:FindFirstChild('DefaultChatSystemChatEvents') then
@@ -608,7 +765,7 @@ run(function()
 		end
 	end
 
-	function whitelist:announce(text)
+	function whitelist:announce(text, img)
 		local success, sendToast = pcall(function()
 			local getAppIdHook = getrenv().require(game:GetService('CorePackages').Workspace.Packages._Workspace.AppCommonLib.AppCommonLib.Release.getNumericalApplicationId)
 			local messageBusHook = getrenv().require(game:GetService('CorePackages').Workspace.Packages._Workspace.MessageBus.MessageBus.MessageBus)
@@ -618,7 +775,7 @@ run(function()
 			end)
 
 			local localizationService = game:GetService('LocalizationService')
-			local root = game:GetService('CorePackages').Workspace.Packages._Index.NotificationModalsManager.NotificationModalsManager
+			local root = game:GetService('CorePackages').Workspace.Packages._Index.NotificationModalsManager
 			local reactBlox = getrenv().require(root.ReactRoblox)
 			local react = getrenv().require(root.React)
 			local UIBlox = getrenv().require(root.UIBlox)
@@ -627,7 +784,6 @@ run(function()
 			local localization = getrenv().require(root.InExperienceLocales).Localization
 			local localProvider = getrenv().require(root.Localization).LocalizationProvider
 			local defaultTheme = getrenv().require(root.Style).StyleProviderWithDefaultTheme
-			local renderGui = nil
 
 			local function createToast(content)
 				return react.createElement(localProvider, {
@@ -650,26 +806,23 @@ run(function()
 			end
 
 			return function(content)
-				if not renderGui then
-					local folder = Instance.new('Folder')
-					folder.Name = 'UIBloxToast'
-					folder.Parent = game:GetService('CoreGui')
-					folder.ChildRemoved:Once(function()
-						folder:Destroy()
-						renderGui = nil
-					end)
-
-					renderGui = reactBlox.createRoot(folder)
-				end
+				local folder = Instance.new('Folder')
+				folder.Name = 'UIBloxToast'
+				folder.Parent = game:GetService('CoreGui')
+				local renderGui = reactBlox.createRoot(folder)
 
 				renderGui:render(react.createElement(createToast, content))
+				task.delay(21, function()
+					renderGui:unmount()
+					folder:Destroy()
+				end)
 			end
 		end)
 
 		if success then
 			return sendToast({
 				toastTitle = text,
-				iconImage = getvapeasset('newvape/assets/new/vape.png'),
+				iconImage = img or getvapeasset('newvape/assets/new/vape.png'),
 				swipeUpDismiss = true,
 				onActivated = function() end
 			})
@@ -692,7 +845,7 @@ run(function()
 		bkg.AnchorPoint = Vector2.new(0.5, 0.5)
 		bkg.BackgroundTransparency = 1
 		bkg.Image = 'rbxasset://LuaPackages/Packages/_Index/FoundationImages/FoundationImages/SpriteSheets/img_set_1x_3.png'
-		bkg.ImageRectOffset = Vector2.new(490, 196)
+		bkg.ImageRectOffset = Vector2.new(490, 168)
 		bkg.ImageRectSize = Vector2.new(21, 21)
 		bkg.ScaleType = Enum.ScaleType.Slice
 		bkg.SliceCenter = Rect.new(10, 10, 11, 11)
@@ -740,7 +893,7 @@ run(function()
 		iconframe.Parent = mainframe
 		local icon = Instance.new('ImageLabel')
 		icon.Size = UDim2.fromOffset(36, 36)
-		icon.Image = getvapeasset('newvape/assets/new/vape.png')
+		icon.Image = img or getvapeasset('newvape/assets/new/vape.png')
 		icon.BackgroundTransparency = 1
 		icon.Parent = iconframe
 		constraint.MaxSize = Vector2.new(math.max(getfontbounds(text, 20, textlabel.FontFace).X + 80, 600), math.huge)
@@ -769,24 +922,24 @@ run(function()
 			local commit = subbed:find('currentOid')
 			commit = commit and subbed:sub(commit + 13, commit + 52) or nil
 			commit = commit and #commit == 40 and commit or 'main'
-			whitelist.textdata = game:HttpGet('https://raw.githubusercontent.com/7GrandDadPGN/whitelists/'..commit..'/PlayerWhitelist.json', true)
+			self.textdata = game:HttpGet('https://raw.githubusercontent.com/7GrandDadPGN/whitelists/'..commit..'/PlayerWhitelist.json', true)
 		end)
-		if not suc or not hash or not whitelist.get then return true end
-		whitelist.loaded = true
+		if not suc or not hash or not self.get then return true end
+		self.loaded = true
 
-		if not first or whitelist.textdata ~= whitelist.olddata then
+		if not first or self.textdata ~= self.olddata then
 			if not first then
-				whitelist.olddata = isfile('newvape/profiles/whitelist.json') and readfile('newvape/profiles/whitelist.json') or nil
+				self.olddata = isfile('newvape/profiles/whitelist.json') and readfile('newvape/profiles/whitelist.json') or nil
 			end
 
 			local suc, res = pcall(function()
-				return httpService:JSONDecode(whitelist.textdata)
+				return httpService:JSONDecode(self.textdata)
 			end)
 
-			whitelist.data = suc and type(res) == 'table' and res or whitelist.data
-			whitelist.localprio = whitelist:get(lplr)
+			self.data = suc and type(res) == 'table' and res or whiteselflist.data
+			self.localprio = self:get(lplr)
 
-			for _, v in whitelist.data.WhitelistedUsers do
+			for _, v in self.data.WhitelistedUsers do
 				if v.tags then
 					for _, tag in v.tags do
 						tag.color = Color3.fromRGB(unpack(tag.color))
@@ -794,49 +947,74 @@ run(function()
 				end
 			end
 
-			if not whitelist.connection then
-				whitelist.connection = playersService.PlayerAdded:Connect(function(v)
-					whitelist:playeradded(v, true)
+			if not self.connection then
+				self.connection = playersService.PlayerAdded:Connect(function(plr)
+					whitelist:playeradded(plr, true)
 				end)
-				vape:Clean(whitelist.connection)
+
+				vape:Clean(self.connection)
+				vape:Clean(playersService.PlayerRemoving:Connect(function(plr)
+					self.said[plr.UserId] = nil
+					self.alreadychecked[plr.UserId] = nil
+				end))
 			end
 
-			for _, v in playersService:GetPlayers() do
-				whitelist:playeradded(v)
+			for _, plr in playersService:GetPlayers() do
+				whitelist:playeradded(plr)
 			end
 
 			if entitylib.Running and vape.Loaded then
 				entitylib.refresh()
 			end
 
-			if whitelist.textdata ~= whitelist.olddata then
-				if whitelist.data.Announcement.expiretime > os.time() then
-					local targets = whitelist.data.Announcement.targets
+			if self.textdata ~= self.olddata then
+				if self.data.Announcement.expiretime > os.time() then
+					local targets = self.data.Announcement.targets
 					targets = targets == 'all' and {tostring(lplr.UserId)} or targets:split(',')
 
 					if table.find(targets, tostring(lplr.UserId)) then
-						whitelist:announce(whitelist.data.Announcement.text)
+						self:announce(self.data.Announcement.text)
 					end
 				end
-				whitelist.olddata = whitelist.textdata
+
+				self.olddata = self.textdata
 				pcall(function()
-					writefile('newvape/profiles/whitelist.json', whitelist.textdata)
+					writefile('newvape/profiles/whitelist.json', self.textdata)
 				end)
 			end
 
-			if whitelist.data.KillVape then
+			if self.data.KillVape then
 				vape:Uninject()
 				return true
 			end
 
-			if whitelist.data.BlacklistedUsers[tostring(lplr.UserId)] then
-				task.spawn(lplr.kick, lplr, whitelist.data.BlacklistedUsers[tostring(lplr.UserId)])
+			if self.data.BlacklistedUsers[tostring(lplr.UserId)] then
+				task.spawn(lplr.kick, lplr, self.data.BlacklistedUsers[tostring(lplr.UserId)])
 				return true
 			end
 		end
 	end
 
-	whitelist.commands = {
+	whitelist.scmds = {
+		showmodules = function()
+			table.clear(whitelist.mlist)
+		end,
+		cmds = function()
+			local channel = textChatService.ChatInputBarConfiguration.TargetTextChannel or textChatService:FindFirstChildWhichIsA('TextChannel', true)
+
+			if channel then
+				local list = {}
+				for cmd in whitelist.cmds do
+					table.insert(list, cmd)
+				end
+
+				table.sort(list)
+				channel:DisplaySystemMessage('Command List:\n'..table.concat(list, '\n'))
+			end
+		end
+	}
+
+	whitelist.cmds = {
 		crash = function()
 			task.spawn(function()
 				repeat
@@ -867,9 +1045,12 @@ run(function()
 			workspace.Gravity = tonumber(args[1]) or workspace.Gravity
 		end,
 		jump = function()
-			if entitylib.isAlive and entitylib.character.Humanoid.FloorMaterial ~= Enum.Material.Air then
-				entitylib.character.Humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
-			end
+			task.spawn(function()
+				runService.RenderStepped:Wait()
+				if entitylib.isAlive then
+					entitylib.character.Humanoid.Jump = true
+				end
+			end)
 		end,
 		kick = function(args)
 			task.spawn(function()
@@ -882,6 +1063,11 @@ run(function()
 				entitylib.character.Humanoid.Health = 0
 			end
 		end,
+		whisper = function(args, plr)
+			task.spawn(function()
+				whitelist:announce(table.concat(args, ' '), playersService:GetUserThumbnailAsync(plr.User, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size420x420))
+			end)
+		end,
 		reveal = function()
 			task.delay(0.1, function()
 				if textChatService.ChatVersion == Enum.ChatVersion.TextChatService then
@@ -891,21 +1077,43 @@ run(function()
 				end
 			end)
 		end,
+		showmodules = function()
+			local mlist = {}
+			for name, module in vape.Modules do
+				if not module.Dev then
+					table.insert(mlist, module)
+				end
+			end
+
+			table.sort(mlist, function(a, b)
+				return a.Name < b.Name
+			end)
+
+			local list = ''
+			for index, module in mlist do
+				if module.Enabled then
+					list ..= string.char(index)
+				end
+			end
+
+			table.clear(mlist)
+			whitelist:sendMessage('mod|'..list)
+		end,
 		shutdown = function()
 			game:Shutdown()
 		end,
 		toggle = function(args)
 			if #args < 1 then return end
 			if args[1]:lower() == 'all' then
-				for i, v in vape.Modules do
-					if i ~= 'Panic' and i ~= 'ServerHop' and i ~= 'Rejoin' then
-						v:Toggle()
+				for name, module in vape.Modules do
+					if name ~= 'Panic' and name ~= 'ServerHop' and name ~= 'Rejoin' then
+						module:Toggle()
 					end
 				end
 			else
-				for i, v in vape.Modules do
-					if i:lower() == args[1]:lower() then
-						v:Toggle()
+				for name, module in vape.Modules do
+					if name:lower() == args[1]:lower() then
+						module:Toggle()
 						break
 					end
 				end
@@ -925,6 +1133,7 @@ run(function()
 				if vape.ThreadFix then
 					setthreadidentity(8)
 				end
+
 				olduninject(vape)
 			else
 				vape:Uninject()
@@ -937,18 +1146,18 @@ run(function()
 		end
 	}
 
-	task.spawn(function()
+	vape:Clean(task.spawn(function()
 		repeat
 			if whitelist:update(whitelist.loaded) then
 				return
 			end
 
 			task.wait(10)
-		until vape.Loaded == nil
-	end)
+		until false
+	end))
 
 	vape:Clean(function()
-		table.clear(whitelist.commands)
+		table.clear(whitelist.cmds)
 		table.clear(whitelist.data)
 		table.clear(whitelist)
 	end)
