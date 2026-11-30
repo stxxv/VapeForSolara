@@ -131,9 +131,8 @@ Scaffold = vape.Categories.Utility:CreateModule({
 											block_type = btype,
 											extra = {
 												rizz = 'Bro.',
-												owo = 'What\'s this? OwO',
-												those = nil,
-												those = workspace.Name == 'Ok'
+												owo = 'h-hi sevengwanddad~',
+												those = false
 											}
 										})
 										fake:Destroy()

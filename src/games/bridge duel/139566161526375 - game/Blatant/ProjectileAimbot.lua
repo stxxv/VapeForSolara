@@ -30,11 +30,11 @@ local ProjectileAimbot = vape.Categories.Blatant:CreateModule({
 	Name = 'ProjectileAimbot',
 	Function = function(callback)
 		if callback then
-			old = hookfunction(debug.getupvalue(bd.BowClient.Start, 11), function(...)
+			old = hookfunction(debug.getupvalue(bd.BowClient.Start, 15), function(...)
 				return aimFunction(...)
 			end)
 		else
-			hookfunction(debug.getupvalue(bd.BowClient.Start, 11), old)
+			hookfunction(debug.getupvalue(bd.BowClient.Start, 15), old)
 			old = nil
 		end
 	end,

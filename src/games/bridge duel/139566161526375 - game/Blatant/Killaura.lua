@@ -102,7 +102,7 @@ Killaura = vape.Categories.Blatant:CreateModule({
 										extra = {
 											rizz = 'Bro.',
 											owo = 'h-hi sevengwanddad~',
-											those = workspace.Name == 'Okay'
+											those = false
 										}
 									})
 								end

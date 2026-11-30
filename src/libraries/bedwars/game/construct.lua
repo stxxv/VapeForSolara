@@ -1387,7 +1387,7 @@ bedwars.UILayers = meta.UILayers or { MAIN = 'MAIN', HUD = 'HUD', OVERLAY = 'OVE
 bedwars.SoundList = meta.SoundList or {}
 bedwars.ShopItems = meta.ShopItems or {}
 bedwars.ProdAnimations = meta.ProdAnimations or {}
-bedwars.CrosshairImage = meta.CrosshairImage or ''
+bedwars.CrosshairImage = meta.CrosshairImage or 'rbxassetid://74695339655767'
 bedwars.AppLayers = meta.AppLayers or {}
 
 for _, item in bedwars.ItemMeta do

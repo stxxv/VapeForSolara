@@ -3,12 +3,12 @@ local old
 vape.Categories.Blatant:CreateModule({
 	Name = 'NoSlowdown',
 	Function = function(callback)
-		local func = debug.getproto(bd.MovementController.KnitStart, 7)
+		local func = debug.getproto(bd.MovementController.KnitStart, 2)
 
 		if callback then
 			old = debug.getconstants(func)
 			for i, v in old do
-				if type(v) == 'string' and (v:find('Client') or v == 'IsChargingBow') and v ~= 'ClientSneaking' then
+				if type(v) == 'string' and (v:find('Client') or v == 'GoldAppleEating' or v == 'IsChargingBow') and v ~= 'ClientSneaking' then
 					debug.setconstant(func, i, 'IsSpectating')
 				end
 			end
