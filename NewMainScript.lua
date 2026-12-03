@@ -55,7 +55,7 @@ if not shared.VapeDeveloper then
 		wipeFolder('newvape/games')
 		wipeFolder('newvape/guis')
 		wipeFolder('newvape/libraries')
-		wipeFolder('newvape/libraries/bedwars')
+		wipeFolder('newvape/libraries/bridgeduel/game')
 		wipeFolder('newvape/libraries/bedwars/game')
 		wipeFolder('newvape/libraries/bedwars/lobby')
 	end
