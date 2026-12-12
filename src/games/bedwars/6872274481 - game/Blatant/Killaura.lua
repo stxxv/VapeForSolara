@@ -27,13 +27,11 @@ run(function()
 	local LegitAura
 	local Particles, Boxes = {}, {}
 	local anims, AnimDelay, AnimTween, armC0 = vape.Libraries.auraanims, tick()
-	local Hitreg
+	local Hitreg, HitregCD, Hits
 	local oldVMIsVisible, oldVMPlayAnimation
 	local AttackRemote, AttackDelay = {FireServer = function() end}, {}
 
-	local buffered, Buffer = {}
 	local pingHistory, pingIdx = {}, 1
-
 	local function getSmoothedPing()
 		local raw = lplr:GetNetworkPing()
 		pingHistory[pingIdx] = raw
@@ -80,17 +78,6 @@ run(function()
 		end
 
 		return sword, meta
-	end
-
-	local function calcHitreg(meta)
-		if not meta or not meta.sword or not meta.sword.attackSpeed then
-			return 0
-		end
-
-		local base = meta.sword.attackSpeed
-		local ping = math.clamp(getSmoothedPing(), 0, 1)
-
-		return math.clamp(base - ping * 1.5, 0.05, 2)
 	end
 
 	Killaura = vape.Categories.Blatant:CreateModule({
@@ -208,7 +195,7 @@ run(function()
 									Attacking = true
 									store.KillauraTarget = v
 									if not Swing.Enabled and AnimDelay < tick() and not LegitAura.Enabled then
-										AnimDelay = tick() + (meta.sword.respectAttackSpeedForEffects and meta.sword.attackSpeed or 0.11)
+										AnimDelay = tick() + (meta.sword.respectAttackSpeedForEffects and meta.sword.attackSpeed or 0.1111111111)
 										bedwars.SwordController:playSwordEffect(meta, false)
 										if meta.displayName:find(' Scythe') then
 											bedwars.ScytheController:playLocalAnimation()
@@ -224,14 +211,7 @@ run(function()
 
 								local actualRoot = v.Character.PrimaryPart
 								if actualRoot then
-									if not AttackDelay[v] then
-										AttackDelay[v] = {
-											Attack = 0,
-											Delay = 0
-										}
-									end
-
-									if os.clock() >= AttackDelay[v].Attack then
+									if (workspace:GetServerTimeNow() - v:GetAttribute('LastDamageTakenTime')) <= HitregCD then
 										local pingSec = getSmoothedPing() / 1000
 										local targetVel = actualRoot.AssemblyLinearVelocity
 										local predictedPos = actualRoot.Position + (targetVel and targetVel or Vector3.zero) * pingSec
@@ -240,11 +220,6 @@ run(function()
 										bedwars.SwordController.lastAttack = workspace:GetServerTimeNow()
 										store.attackReach = (delta.Magnitude * 100) // 1 / 100
 										store.attackReachUpdate = tick() + 1
-
-										local delay = (Hitreg.Value == 'Static' and 0.3) or calcHitreg(meta)
-
-										AttackDelay[v].Attack = os.clock() + delay
-										AttackDelay[v].Delay = delay
 
 										AttackRemote:FireServer({
 											weapon = sword.tool,
@@ -259,40 +234,6 @@ run(function()
 												selfPosition = {value = pos}
 											}
 										})
-									elseif Buffer.Enabled and (AttackDelay[v].Attack - os.clock() <= math.min(meta.sword.attackSpeed * getPingMultiplier(), 0.2) and not buffered[v]) then
-										buffered[v] = true
-										task.delay(AttackDelay[v].Attack - os.clock(), function()
-											buffered[v] = nil
-											if os.clock() >= AttackDelay[v].Attack then
-												local pingSec = getSmoothedPing() / 1000
-												local targetVel = actualRoot.AssemblyLinearVelocity
-												local predictedPos = actualRoot.Position + (targetVel and targetVel or Vector3.zero) * pingSec
-												local dir = CFrame.lookAt(selfpos, predictedPos).LookVector
-												local pos = selfpos + dir * math.max((predictedPos - selfpos).Magnitude - 14.399, 0)
-												bedwars.SwordController.lastAttack = workspace:GetServerTimeNow()
-												store.attackReach = (delta.Magnitude * 100) // 1 / 100
-												store.attackReachUpdate = tick() + 1
-
-												local delay = (Hitreg.Value == 'Static' and 0.3) or calcHitreg(meta)
-
-												AttackDelay[v].Attack = os.clock() + delay
-												AttackDelay[v].Delay = delay
-
-												AttackRemote:FireServer({
-													weapon = sword.tool,
-													chargedAttack = {chargeRatio = 0},
-													entityInstance = v.Character,
-													validate = {
-														raycast = {
-															cameraPosition = {value = pos},
-															cursorDirection = {value = dir}
-														},
-														targetPosition = {value = predictedPos},
-														selfPosition = {value = pos}
-													}
-												})
-											end
-										end)
 									end
 								end
 							end
@@ -351,27 +292,30 @@ run(function()
 			end
 		end,
 		ExtraText = function()
-			return math.round(((Hitreg.Value == 'Static' and 0.3) or calcHitreg(select(2, getAttackData()))) * 1000)..'ms'
+			return (HitregCD * 1000)..'ms'
 		end,
 		Tooltip = 'Attack players around you\nwithout aiming at them.'
 	})
 	Hitreg = Killaura:CreateDropdown({
 		Name = 'Hitreg',
-		List = {'Dynamic', 'Static'},
+		List = {'Max', 'Legit', 'Custom'},
 		Function = function(callback)
-			if Buffer.Enabled and callback ~= 'Dynamic' then
-				Buffer:Toggle()
-			elseif not Buffer.Enabled and callback == 'Dynamic' then
-				Buffer:Toggle()
-			end
-			
-			Buffer.Object.Visible = (callback == 'Dynamic' and true) or false
+			HitregCD = (callback == 'Max' and 0.25555) or (callback == 'Legit' and 0.29) or (callback == 'Custom' and ((Hits.Value / 1000) or 0.29))
+			Hits.Object.Visible = (callback == 'Custom' and true) or false
 		end,
-		Tooltip = 'Dynamic - Automatically uses your ping and sword cooldown to get the best hitreg (depends on FPS and ping).\nStatic - Uses your sword cooldown for a consistent hitreg of 33 to 34 hits per second.'
+		Tooltip = 'Max - Automatically attempts to get 36 hits per 10 seconds (dependent on ping).\nLegit - Uses your sword cooldown for a consistent hitreg of 33 to 34 hits per second.\nCustom - Allows for you to set your own hitreg.'
 	})
-	Buffer = Killaura:CreateToggle({
-		Name = 'Buffer hits',
-		Tooltip = 'Allows for hits to be buffered'
+	Hits = Killaura:CreateSlider({
+		Name = 'Hitreg cooldown',
+		Min = 0,
+		Max = 1000,
+		Default = 255.55,
+		Suffix = function()
+			return 'ms'
+		end,
+		Callback = function(callback)
+			HitregCD = callback / 1000
+		end
 	})
 	Targets = Killaura:CreateTargets({
 		Players = true,
