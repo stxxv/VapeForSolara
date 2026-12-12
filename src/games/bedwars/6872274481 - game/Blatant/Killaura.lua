@@ -29,7 +29,7 @@ run(function()
 	local anims, AnimDelay, AnimTween, armC0 = vape.Libraries.auraanims, tick()
 	local Hitreg, HitregCD, Hits = {}, 0, {}
 	local oldVMIsVisible, oldVMPlayAnimation
-	local AttackRemote, AttackDelay = {FireServer = function() end}, {}
+	local AttackRemote = {FireServer = function() end}
 
 	local pingHistory, pingIdx = {}, 1
 	local function getSmoothedPing()
@@ -176,38 +176,46 @@ run(function()
 							local selfpos = entitylib.character.RootPart.Position
 							local localfacing = entitylib.character.RootPart.CFrame.LookVector * Vector3.new(1, 0, 1)
 
-							for _, v in plrs do
-								local delta = (v.RootPart.Position - selfpos)
-								local angle = math.acos(localfacing:Dot((delta * Vector3.new(1, 0, 1)).Unit))
-								if angle > (math.rad(AngleSlider.Value) / 2) then continue end
+							task.spawn(function()
+								for _, v in plrs do
+									local delta = (v.RootPart.Position - selfpos)
+									local angle = math.acos(localfacing:Dot((delta * Vector3.new(1, 0, 1)).Unit))
+									if angle > (math.rad(AngleSlider.Value) / 2) then continue end
 
-								table.insert(attacked, {
-									Entity = v,
-									Check = delta.Magnitude > AttackRange.Value and BoxSwingColor or BoxAttackColor
-								})
-								targetinfo.Targets[v] = os.clock() + 1
+									table.insert(attacked, {
+										Entity = v,
+										Check = delta.Magnitude > AttackRange.Value and BoxSwingColor or BoxAttackColor
+									})
+									targetinfo.Targets[v] = os.clock() + 1
 
-								if not Attacking then
-									Attacking = true
-									store.KillauraTarget = v
-									if not Swing.Enabled and AnimDelay < tick() and not LegitAura.Enabled then
-										AnimDelay = tick() + (meta.sword.respectAttackSpeedForEffects and meta.sword.attackSpeed or 0.1111111111)
-										bedwars.SwordController:playSwordEffect(meta, false)
-										if meta.displayName:find(' Scythe') then
-											bedwars.ScytheController:playLocalAnimation()
-										end
+									if not Attacking then
+										Attacking = true
+										store.KillauraTarget = v
+										if not Swing.Enabled and AnimDelay < tick() and not LegitAura.Enabled then
+											AnimDelay = tick() + (meta.sword.respectAttackSpeedForEffects and meta.sword.attackSpeed or 0.1111111111)
+											bedwars.SwordController:playSwordEffect(meta, false)
+											if meta.displayName:find(' Scythe') then
+												bedwars.ScytheController:playLocalAnimation()
+											end
 
-										if vape.ThreadFix then
-											setthreadidentity(8)
+											if vape.ThreadFix then
+												setthreadidentity(8)
+											end
 										end
 									end
-								end
 
-								if delta.Magnitude > AttackRange.Value then continue end
+									if (workspace:GetServerTimeNow() - bedwars.SwordController.lastAttack) < 0.1111111111 then
+										continue
+									end
 
-								local actualRoot = v.Character.PrimaryPart
-								if actualRoot then
-									if (workspace:GetServerTimeNow() - bedwars.SwordController.lastAttack) > 0.1111111111 and (workspace:GetServerTimeNow() - v.Character:GetAttribute('LastDamageTakenTime')) >= HitregCD then
+									if (workspace:GetServerTimeNow() - v.Character:GetAttribute('LastDamageTakenTime')) <= HitregCD then
+										continue
+									end
+
+									if delta.Magnitude > AttackRange.Value then continue end
+
+									local actualRoot = v.Character.PrimaryPart
+									if actualRoot then
 										local pingSec = getSmoothedPing() / 1000
 										local targetVel = actualRoot.AssemblyLinearVelocity
 										local predictedPos = actualRoot.Position + (targetVel and targetVel or Vector3.zero) * pingSec
@@ -232,7 +240,7 @@ run(function()
 										})
 									end
 								end
-							end
+							end)
 						end
 					end
 
@@ -254,7 +262,8 @@ run(function()
 						entitylib.character.RootPart.CFrame = CFrame.lookAt(entitylib.character.RootPart.Position, Vector3.new(vec.X, entitylib.character.RootPart.Position.Y + 0.001, vec.Z))
 					end
 
-					task.wait(#attacked > 0 and #attacked * 0.02 or 1 / UpdateRate.Value)
+					--task.wait(#attacked > 0 and #attacked * 0.02 or 1 / UpdateRate.Value)
+					task.wait()
 				until not Killaura.Enabled
 			else
 				store.KillauraTarget = nil
@@ -308,9 +317,11 @@ run(function()
 		Suffix = function()
 			return 'ms'
 		end,
-		Callback = function(callback)
-			HitregCD = callback / 1000
-		end
+		Function = function(callback)
+			HitregCD = (Hitreg.Value == 'Max' and 0.25555) or (Hitreg.Value == 'Legit' and 0.29) or (Hitreg.Value == 'Custom' and (callback / 1000))
+		end,
+		Darker = true,
+		Visible = false
 	})
 	Targets = Killaura:CreateTargets({
 		Players = true,
