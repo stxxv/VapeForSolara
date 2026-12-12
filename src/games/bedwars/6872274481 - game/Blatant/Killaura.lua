@@ -48,10 +48,6 @@ run(function()
 		return count > 0 and (sum / count) or raw
 	end
 
-	local function getPingMultiplier()
-		return math.clamp(0.4 - math.min(getSmoothedPing() * 0.5, 0.4 * 0.35), 0.05, 0.4)
-	end
-
 	task.spawn(function()
 		AttackRemote = bedwars.Client:Get(remotes.AttackEntity).instance
 	end)
@@ -282,7 +278,6 @@ run(function()
 					oldVMIsVisible, oldVMPlayAnimation = nil, nil
 				end
 				Attacking = false
-				table.clear(buffered)
 				if armC0 then
 					AnimTween = tweenService:Create(gameCamera.Viewmodel.RightHand.RightWrist, TweenInfo.new(AnimationTween.Enabled and 0.001 or 0.3, Enum.EasingStyle.Exponential), {
 						C0 = armC0
