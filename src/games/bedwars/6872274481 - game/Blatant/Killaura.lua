@@ -207,7 +207,7 @@ run(function()
 
 								local actualRoot = v.Character.PrimaryPart
 								if actualRoot then
-									if (workspace:GetServerTimeNow() - bedwars.SwordController.lastAttack) <= HitregCD then
+									if (workspace:GetServerTimeNow() - bedwars.SwordController.lastAttack) >= HitregCD then
 										local pingSec = getSmoothedPing() / 1000
 										local targetVel = actualRoot.AssemblyLinearVelocity
 										local predictedPos = actualRoot.Position + (targetVel and targetVel or Vector3.zero) * pingSec
