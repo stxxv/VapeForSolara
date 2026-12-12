@@ -27,7 +27,7 @@ run(function()
 	local LegitAura
 	local Particles, Boxes = {}, {}
 	local anims, AnimDelay, AnimTween, armC0 = vape.Libraries.auraanims, tick()
-	local Hitreg, HitregCD, Hits
+	local Hitreg, HitregCD, Hits = {}, 0, {}
 	local oldVMIsVisible, oldVMPlayAnimation
 	local AttackRemote, AttackDelay = {FireServer = function() end}, {}
 
