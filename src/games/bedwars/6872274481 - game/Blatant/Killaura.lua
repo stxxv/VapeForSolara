@@ -216,11 +216,9 @@ run(function()
 
 									local actualRoot = v.Character.PrimaryPart
 									if actualRoot then
-										local pingSec = getSmoothedPing() / 1000
-										local targetVel = actualRoot.AssemblyLinearVelocity
-										local predictedPos = actualRoot.Position + (targetVel and targetVel or Vector3.zero) * pingSec
-										local dir = CFrame.lookAt(selfpos, predictedPos).LookVector
-										local pos = selfpos + dir * math.max((predictedPos - selfpos).Magnitude - 14.399, 0)
+										local targetPos = actualRoot.Position
+										local dir = CFrame.lookAt(selfpos, targetPos).LookVector
+										local pos = selfpos + dir * math.max((targetPos - selfpos).Magnitude - 14.399, 0)
 										bedwars.SwordController.lastAttack = workspace:GetServerTimeNow()
 										store.attackReach = (delta.Magnitude * 100) // 1 / 100
 										store.attackReachUpdate = tick() + 1
@@ -234,7 +232,7 @@ run(function()
 													cameraPosition = {value = pos},
 													cursorDirection = {value = dir}
 												},
-												targetPosition = {value = predictedPos},
+												targetPosition = {value = targetPos},
 												selfPosition = {value = pos}
 											}
 										})
