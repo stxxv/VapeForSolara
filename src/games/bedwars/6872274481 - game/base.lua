@@ -3,8 +3,11 @@ local cloneref = cloneref or function(obj)
 end
 getgenv().vapeEvents = setmetatable({}, {
 	__index = function(self, index)
-		self[index] = Instance.new('BindableEvent')
-		return self[index]
+		if not rawget(self, index) then
+			rawset(self, index, Instance.new('BindableEvent'))
+		end
+
+		return rawget(self, index)
 	end
 })
 
