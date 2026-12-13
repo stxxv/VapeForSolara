@@ -1,6 +1,12 @@
 local cloneref = cloneref or function(obj)
 	return obj
 end
+local rawget = rawget or function(self, index)
+	return self[index]
+end
+local rawset = rawset or function(self, index, res)
+	self[index] = res
+end
 getgenv().vapeEvents = setmetatable({}, {
 	__index = function(self, index)
 		if not rawget(self, index) then
