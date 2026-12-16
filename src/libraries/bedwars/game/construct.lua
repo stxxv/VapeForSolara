@@ -146,6 +146,7 @@ local ce, remoteNames =
 		ReportPlayer = 'ReportPlayer',
 		ResetCharacter = 'ResetCharacter',
 		SpawnRaven = 'SpawnRaven',
+		StartConsume = 'StartConsume',
 		SummonerClawAttack = 'SummonerClawAttackRequest',
 		WarlockTarget = 'WarlockLinkTarget',
 	}

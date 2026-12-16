@@ -10,6 +10,10 @@ local function consumeCheck(attribute)
 			local speedpotion = getItem('speed_potion')
 			if speedpotion and (not lplr.Character:GetAttribute('StatusEffect_speed')) then
 				switchItem(speedpotion.tool, 0)
+				bedwars.Client:Get(remotes.StartConsume):FireServer({
+                    ['item'] = speedpotion.tool
+                })
+				task.wait(0.6)
 				for _ = 1, 4 do
 					if bedwars.Client:Get(remotes.ConsumeItem):CallServer({item = speedpotion.tool}) then break end
 				end
@@ -22,6 +26,10 @@ local function consumeCheck(attribute)
 				
 				if apple then
 					switchItem(apple.tool, 0)
+					bedwars.Client:Get(remotes.StartConsume):FireServer({
+                        ['item'] = apple.tool
+                    })
+					task.wait(0.6)
 					bedwars.Client:Get(remotes.ConsumeItem):CallServerAsync({
 						item = apple.tool
 					})
@@ -35,6 +43,10 @@ local function consumeCheck(attribute)
 
 				if shield then
 					switchItem(shield.tool, 0)
+					bedwars.Client:Get(remotes.StartConsume):FireServer({
+                        ['item'] = shield.tool
+                    })
+					task.wait(0.6)
 					bedwars.Client:Get(remotes.ConsumeItem):CallServerAsync({
 						item = shield.tool
 					})
