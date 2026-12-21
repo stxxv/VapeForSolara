@@ -81,7 +81,7 @@ local function buyItem(item, currencytable)
 	if not id then return end
 	notif('AutoBuy', 'Bought '..bedwars.ItemMeta[item.itemType].displayName, 3)
 	bedwars.Client:Get('BedwarsPurchaseItem'):CallServerAsync({
-		shopItem = item,
+		shopItem = item.itemType,
 		shopId = id
 	}):andThen(function(suc)
 		if suc then
