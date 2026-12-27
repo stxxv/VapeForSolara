@@ -208,7 +208,7 @@ run(function()
 										continue
 									end
 
-									if (workspace:GetServerTimeNow() - v.Character:GetAttribute('LastDamageTakenTime')) <= HitregCD then
+									if (workspace:GetServerTimeNow() - v.Character:GetAttribute('LastSwordHitTime')) <= HitregCD then
 										continue
 									end
 
